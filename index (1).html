@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F2A44">
+<title>Xkart</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--navy:#1F2A44;--navy2:#2C3E63;--yellow:#FFC914;--yellow2:#F5B800;--blue:#2563EB;--green:#15803D;--red:#B91C1C;--bg:#F3F5F9;--line:#E2E8F0;--text:#0F172A;--muted:#64748B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,"Noto Sans Malayalam","Noto Sans Kannada","Noto Sans Devanagari","Noto Sans Arabic",sans-serif;background:var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+a{color:var(--blue)}
+h1,h2,h3,h4{color:var(--navy)}
+.container{max-width:1280px;margin:0 auto;padding:0 16px}
+.muted{color:var(--muted);font-size:13px}
+.err{color:var(--red);font-size:14px;margin:8px 0}
+.empty{background:#fff;border:1px dashed var(--line);border-radius:10px;padding:36px 16px;text-align:center;color:var(--muted);grid-column:1/-1}
+#errbox{display:none;position:fixed;left:8px;right:8px;bottom:8px;background:#7F1D1D;color:#fff;padding:12px;border-radius:8px;z-index:99;font-size:13px;white-space:pre-wrap}
+
+/* top bar */
+.top{background:var(--navy);color:#fff;position:sticky;top:0;z-index:20}
+.top-in{display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
+.logo{color:var(--yellow);cursor:pointer;flex:0 0 auto;display:flex;align-items:baseline;line-height:1}
+.logo b{font-size:34px;font-weight:900}
+.logo span{font-size:20px;font-weight:800;margin-inline-start:1px}
+.pay-box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;text-align:center}
+.pay-box img{width:100%;max-width:240px;height:auto;border-radius:8px;display:block;margin:6px auto}
+.pay-box .amt{font-weight:800;color:var(--navy);font-size:18px}
+.pay-opts{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0;font-size:14px;font-weight:600}
+.pay-opts label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.search{flex:1;display:flex;min-width:200px;max-width:640px}
+.search input{flex:1;min-width:0;border:0;padding:11px 14px;border-radius:6px 0 0 6px;font-size:15px;outline:none}
+.search button{background:var(--yellow);border:0;padding:0 18px;border-radius:0 6px 6px 0;font-weight:700;color:var(--navy)}
+.tbtn{background:transparent;border:0;color:#fff;font-weight:600;font-size:14px;padding:8px 10px;border-radius:6px;white-space:nowrap}
+.tbtn:hover{background:var(--navy2)}
+.tbtn .n{background:var(--yellow);color:var(--navy);border-radius:10px;padding:1px 7px;font-size:12px;margin-inline-start:4px}
+
+/* category strip */
+.catstrip{background:#fff;border-bottom:1px solid var(--line)}
+.strip{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip button{flex:0 0 auto;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:600;color:var(--navy);padding:6px 12px;border-radius:8px}
+.strip button:hover{background:var(--bg)}
+.strip .ico{font-size:24px}
+
+/* buttons */
+.btn-y,.btn-n,.btn-o,.link{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;border-radius:6px;font-weight:700;font-size:15px;border:1px solid transparent;text-decoration:none}
+.btn-y{background:var(--yellow);color:var(--navy);border-color:var(--yellow2)}
+.btn-y:hover{background:var(--yellow2)}
+.btn-n{background:var(--navy);color:#fff}
+.btn-n:hover{background:var(--navy2)}
+.btn-o{background:#fff;color:var(--navy);border-color:var(--navy)}
+.btn-o:hover{background:var(--bg)}
+.link{background:none;border:0;color:var(--blue);padding:4px 6px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.wide{width:100%}
+
+/* hero */
+.main{padding-top:16px;padding-bottom:24px}
+.hero{border-radius:12px;padding:30px 32px;min-height:200px;display:flex;flex-direction:column;justify-content:center;gap:10px;background:var(--navy);color:#fff}
+.hero h1{color:inherit;font-size:clamp(22px,4vw,34px)}
+.hero p{max-width:540px;opacity:.92}
+.hero .btn-y{align-self:flex-start;margin-top:4px}
+.dots{display:flex;gap:6px;margin-top:8px}
+.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.45);cursor:pointer;display:block}
+.dots i.on{background:#fff}
+
+.block{margin-top:24px}
+.block h2{font-size:20px;margin-bottom:12px}
+.bh{display:flex;justify-content:space-between;align-items:center}
+.hscroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+.hscroll>*{flex:0 0 200px}
+.catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.catcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--navy)}
+.catcard span{font-size:32px}
+.catcard:hover{border-color:var(--yellow2)}
+
+/* product grid & cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.card:hover{box-shadow:0 8px 20px rgba(15,23,42,.10)}
+.cimg{aspect-ratio:1/1;background:#fff;padding:12px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cimg img{max-width:100%;max-height:100%;object-fit:contain}
+.cbody{padding:10px 14px;cursor:pointer;flex:1}
+.cbody h3{font-size:15px;line-height:1.35;min-height:40px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--text)}
+.stars{color:#F59E0B;letter-spacing:1px;font-size:13px}
+.prices{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-top:6px}
+.prices b{font-size:18px;color:var(--navy)}
+.prices s{color:var(--muted);font-size:13px}
+.prices em{color:var(--green);font-style:normal;font-weight:700;font-size:13px}
+.good{color:var(--green);font-size:13px;font-weight:600;margin-top:4px}
+.bad{color:var(--red);font-size:13px;font-weight:600;margin-top:4px}
+.card .btn-y{margin:4px 14px 14px}
+.heart{position:absolute;top:8px;inset-inline-end:8px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);font-size:17px;z-index:1;color:var(--navy)}
+.heart.on{color:var(--red)}
+
+/* listing */
+.listing{display:grid;grid-template-columns:240px 1fr;gap:18px;align-items:start}
+.filters{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;position:sticky;top:100px}
+.filters h4{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:10px 0 6px}
+.filters select{width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.filters input[type=range]{width:100%}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:12px}
+.ltitle{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.ltitle h2{font-size:20px}
+.crumb{font-size:14px;color:var(--muted);margin-bottom:12px}
+.crumb a{cursor:pointer}
+
+/* product page */
+.pwrap{display:grid;gap:24px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
+.pimg img{width:100%;aspect-ratio:1/1;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:10px}
+.pinfo h1{font-size:24px;line-height:1.3;margin-bottom:8px}
+.pinfo .prices.big b{font-size:28px}
+.pinfo .prices.big s{font-size:16px}
+.pinfo .desc{line-height:1.6;color:#334155;margin-top:6px}
+.pinfo h3{margin-top:18px;font-size:16px}
+.qty{display:flex;align-items:center;gap:10px;margin:14px 0;flex-wrap:wrap}
+.qty button{width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:6px;font-size:17px}
+.qty b{min-width:26px;text-align:center}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* cart */
+.ptitle{font-size:20px;margin-bottom:14px}
+.cartwrap{display:grid;gap:16px;align-items:start}
+.crow{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;gap:14px;align-items:center;margin-bottom:10px}
+.crow img{width:80px;height:80px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px}
+.cmeta{flex:1;min-width:0}
+.cmeta .qty{margin:8px 0 0}
+.cmeta .qty button{width:28px;height:28px;font-size:14px}
+.lt{font-weight:800;color:var(--navy);white-space:nowrap}
+.summary{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+.summary h3{margin-bottom:10px}
+.srow{display:flex;justify-content:space-between;padding:8px 0;font-size:15px}
+.srow.tot{font-weight:800;font-size:18px;border-top:1px solid var(--line);margin:6px 0 14px;padding-top:12px}
+.addr{background:var(--bg);border-radius:8px;padding:12px;margin-bottom:12px;font-size:14px;line-height:1.6}
+
+/* account & settings */
+.auth-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px;max-width:460px;margin:12px auto}
+.tabs{display:flex;gap:6px;margin-bottom:16px}
+.tabs button{flex:1;padding:10px;border-radius:6px;border:1px solid var(--line);background:#fff;font-weight:700;color:var(--navy)}
+.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.acc{display:grid;gap:16px;align-items:start}
+.acard,.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
+.acard{text-align:center;display:grid;gap:8px;justify-items:center}
+.acard .btn-o,.acard .btn-y{width:100%}
+.avatar{width:72px;height:72px;border-radius:50%;background:var(--yellow);color:var(--navy);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900}
+.panel{margin-bottom:16px}
+.panel h3{margin-bottom:12px}
+.f{width:100%;padding:11px 12px;margin:4px 0 10px;border:1px solid var(--line);border-radius:6px;font-size:15px;background:#fff}
+.f:focus{outline:2px solid var(--yellow);border-color:var(--navy)}
+label{font-size:13px;font-weight:600;color:var(--navy)}
+.geo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;margin-bottom:10px}
+.orow{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tag{background:var(--yellow);border-radius:12px;padding:2px 9px;font-size:12px;font-weight:700;color:var(--navy)}
+.flash{background:#ECFDF3;border:1px solid #86EFAC;color:var(--green);padding:12px;border-radius:8px;margin-bottom:14px;font-weight:600}
+
+/* language overlay */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.overlay.show{display:flex}
+.langbox{background:#fff;border-radius:12px;padding:24px;width:min(400px,100%)}
+.lopt{width:100%;text-align:start;padding:13px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:700;color:var(--navy);margin:6px 0}
+.lopt.on{border:2px solid var(--yellow);background:#FFF9DB}
+
+/* footer */
+footer{background:var(--navy);color:#CBD5E1;margin-top:30px;padding-top:28px;padding-bottom:28px}
+.foot{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));font-size:14px;line-height:1.6}
+footer h4{color:var(--yellow);margin-bottom:6px;font-size:15px}
+footer a{color:#fff}
+.copy{text-align:center;color:#94A3B8;font-size:12px;margin-top:20px;border-top:1px solid #334155;padding-top:14px}
+
+/* mobile bottom nav */
+.bottomnav{display:none}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:60;font-size:14px}
+
+/* responsive */
+@media (min-width:900px){
+  .pwrap{grid-template-columns:1fr 1fr}
+  .cartwrap{grid-template-columns:1fr 340px}
+  .acc{grid-template-columns:280px 1fr}
+  .acard{position:sticky;top:100px}
+  .hero{padding:44px 48px}
+}
+@media (max-width:899px){
+  .listing{grid-template-columns:1fr}
+  .filters{position:static}
+  .bottomnav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;z-index:30;padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+  .bottomnav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:600;color:var(--muted);gap:2px}
+  .bottomnav button span{font-size:18px}
+  .bottomnav button.on{color:var(--navy)}
+  body{padding-bottom:70px}
+  footer{padding-bottom:90px}
+}
+@media (max-width:640px){
+  .top-in{gap:8px}
+  .logo{font-size:21px}
+  .search{order:3;flex:1 0 100%;max-width:none}
+  .loc{display:none}
+  .tbtn .lbl{display:none}
+  .grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .hscroll>*{flex-basis:160px}
+  .hero{padding:22px;min-height:170px}
+  .acts{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="app"><p style="padding:30px;text-align:center" class="muted">Loading…</p></div>
+
+<!-- Language selection (first visit) -->
+<div class="overlay" id="lang">
+  <div class="langbox">
+    <h2 id="lgTitle">Choose your language</h2>
+    <p class="muted" style="margin:4px 0 10px">Select the language you want to shop in.</p>
+    <div id="lgList"></div>
+    <button class="btn-y wide" style="margin-top:10px" onclick="confirmLangPick()">Continue</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="errbox"></div>
+
+<script>
+/* =========================================================
+   SETTINGS
+   ========================================================= */
+const XK = {
+  SUPABASE_URL: "https://ggbwibolxhftolezgfxs.supabase.co",
+  SUPABASE_KEY: "sb_publishable_dd8MM0xTWU_AErOvuUbYzw_dFeMKO2I",
+  FIREBASE_CONFIG: null,          // not used when Supabase is set
+  CURRENCY: "₹",
+  STORE: {
+    name: "Xkart",
+    email: "zovark62@gmail.com",
+    address: "Pavanna, PO Poovathikkal, Areekode, Malappuram, Kerala, India"
+  }
+};
+
+/* =========================================================
+   LANGUAGES
+   ========================================================= */
+const LANGS = [
+  {code:"en", name:"English",   dir:"ltr"},
+  {code:"ml", name:"മലയാളം",    dir:"ltr"},
+  {code:"hi", name:"हिन्दी",      dir:"ltr"},
+  {code:"ar", name:"العربية",    dir:"rtl"},
+  {code:"kn", name:"ಕನ್ನಡ",      dir:"ltr"}
+];
+const I18N = {
+  en:{search:"Search products and categories",setLoc:"Set location",signIn:"Sign in",account:"Account",wishlist:"Wishlist",cart:"Cart",
+      categories:"Categories",all:"All",allProducts:"All products",deals:"Deals of the day",seeAll:"See all",shopCat:"Shop by category",
+      best:"Best sellers",addCart:"Add to cart",buyNow:"Buy now",outStock:"Out of stock",inStock:"In stock",unavailable:"Unavailable",
+      qty:"Quantity",saveWish:"Save to wishlist",savedWish:"Saved to wishlist",about:"About this item",noDesc:"No description yet.",
+      sortBy:"Sort by",featured:"Featured",topRated:"Top rated",lowHigh:"Price: low to high",highLow:"Price: high to low",
+      maxPrice:"Max price",inStockOnly:"In stock only",noMatch:"No products match your filters.",noProducts:"No products yet.",
+      noDeals:"No deals right now.",noCats:"No categories yet.",resultsFor:"Results for",items:"items",item:"item",
+      emptyCart:"Your cart is empty",browse:"Browse products and add them here.",continueShop:"Continue shopping",
+      cartTitle:"Shopping cart",summary:"Order summary",total:"Total",signInOrder:"Sign in to place your order.",
+      signInCont:"Sign in to continue",addrNeeded:"Add a delivery address to continue.",addAddr:"Add delivery address",
+      deliverTo:"Deliver to",placeOrder:"Place order",confirmTo:"Confirmation will be sent to",remove:"Remove",
+      added:"Added to cart",wishEmpty:"Your wishlist is empty.",wishTitle:"My wishlist",createAcc:"Create account",
+      email:"Email",password:"Password",pwMin:"Password (min. 6 characters)",fullName:"Full name",phone:"Phone number",
+      signOut:"Sign out",profile:"Profile and delivery address",save:"Save",area:"Area / pincode",address:"Full delivery address",
+      useLoc:"Use current location",noLoc:"No location saved yet",locSaved:"Location saved.",myOrders:"My orders",
+      noOrders:"No orders yet.",openWish:"Open wishlist",settings:"Settings",language:"Language",location:"Location",
+      chooseLang:"Choose your language",cont:"Continue",profSaved:"Profile saved.",setSaved:"Settings saved.",
+      signedIn:"Signed in",accCreated:"Account created",signedOut:"Signed out",orderPlaced:"Order placed. We will confirm it by email.",
+      fillAll:"Please fill in all fields.",contact:"Contact",addressTitle:"Address",rights:"All rights reserved.",
+      tagline:"Quality products, delivered to you.",backAccount:"Back to account",langSaved:"Language changed.",
+      locUnsupported:"Location is not supported on this device.",locDenied:"Location permission was not allowed.",
+      settingsTitle:"Settings",personal:"Personal details",easy:"Easy ordering",track:"Track your orders",help:"Need help?",
+      loadErr:"Could not load the store. Please refresh."},
+  ml:{search:"ഉൽപ്പന്നങ്ങളും വിഭാഗങ്ങളും തിരയുക",setLoc:"സ്ഥലം നൽകുക",signIn:"സൈൻ ഇൻ",account:"അക്കൗണ്ട്",wishlist:"വിഷ്‌ലിസ്റ്റ്",cart:"കാർട്ട്",
+      categories:"വിഭാഗങ്ങൾ",all:"എല്ലാം",allProducts:"എല്ലാ ഉൽപ്പന്നങ്ങളും",deals:"ഇന്നത്തെ ഡീലുകൾ",seeAll:"എല്ലാം കാണുക",
+      shopCat:"വിഭാഗം അനുസരിച്ച് വാങ്ങൂ",best:"ഏറ്റവും വിറ്റഴിഞ്ഞവ",addCart:"കാർട്ടിൽ ചേർക്കുക",buyNow:"ഇപ്പോൾ വാങ്ങുക",
+      outStock:"സ്റ്റോക്കില്ല",inStock:"സ്റ്റോക്കുണ്ട്",unavailable:"ലഭ്യമല്ല",qty:"അളവ്",saveWish:"വിഷ്‌ലിസ്റ്റിൽ സേവ് ചെയ്യുക",
+      savedWish:"വിഷ്‌ലിസ്റ്റിൽ ഉണ്ട്",about:"ഈ ഉൽപ്പന്നത്തെക്കുറിച്ച്",noDesc:"വിവരണം ഇതുവരെ ഇല്ല.",sortBy:"ക്രമീകരിക്കുക",
+      featured:"പ്രധാനം",topRated:"മികച്ച റേറ്റിംഗ്",lowHigh:"വില: കുറഞ്ഞതിൽ നിന്ന്",highLow:"വില: കൂടിയതിൽ നിന്ന്",
+      maxPrice:"പരമാവധി വില",inStockOnly:"സ്റ്റോക്കുള്ളവ മാത്രം",noMatch:"ഫിൽട്ടറുകളുമായി യോജിക്കുന്ന ഉൽപ്പന്നങ്ങളില്ല.",
+      noProducts:"ഇതുവരെ ഉൽപ്പന്നങ്ങളില്ല.",noDeals:"ഇപ്പോൾ ഡീലുകളില്ല.",noCats:"ഇതുവരെ വിഭാഗങ്ങളില്ല.",resultsFor:"ഫലങ്ങൾ",
+      items:"ഇനങ്ങൾ",item:"ഇനം",emptyCart:"കാർട്ട് ശൂന്യമാണ്",browse:"ഉൽപ്പന്നങ്ങൾ നോക്കി ഇവിടെ ചേർക്കൂ.",
+      continueShop:"ഷോപ്പിംഗ് തുടരുക",cartTitle:"ഷോപ്പിംഗ് കാർട്ട്",summary:"ഓർഡർ സംഗ്രഹം",total:"ആകെ",
+      signInOrder:"ഓർഡർ ചെയ്യാൻ സൈൻ ഇൻ ചെയ്യുക.",signInCont:"തുടരാൻ സൈൻ ഇൻ ചെയ്യുക",addrNeeded:"തുടരാൻ ഡെലിവറി വിലാസം ചേർക്കുക.",
+      addAddr:"ഡെലിവറി വിലാസം ചേർക്കുക",deliverTo:"ഡെലിവറി വിലാസം",placeOrder:"ഓർഡർ നൽകുക",confirmTo:"സ്ഥിരീകരണം അയക്കുന്നത്",
+      remove:"നീക്കം ചെയ്യുക",added:"കാർട്ടിൽ ചേർത്തു",wishEmpty:"വിഷ്‌ലിസ്റ്റ് ശൂന്യമാണ്.",wishTitle:"എന്റെ വിഷ്‌ലിസ്റ്റ്",
+      createAcc:"അക്കൗണ്ട് ഉണ്ടാക്കുക",email:"ഇമെയിൽ",password:"പാസ്‌വേഡ്",pwMin:"പാസ്‌വേഡ് (കുറഞ്ഞത് 6 അക്ഷരം)",
+      fullName:"പൂർണ്ണ പേര്",phone:"ഫോൺ നമ്പർ",signOut:"സൈൻ ഔട്ട്",profile:"പ്രൊഫൈലും ഡെലിവറി വിലാസവും",save:"സേവ് ചെയ്യുക",
+      area:"സ്ഥലം / പിൻകോഡ്",address:"പൂർണ്ണ ഡെലിവറി വിലാസം",useLoc:"നിലവിലെ സ്ഥലം ഉപയോഗിക്കുക",noLoc:"സ്ഥലം ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല",
+      locSaved:"സ്ഥലം സേവ് ചെയ്തു.",myOrders:"എന്റെ ഓർഡറുകൾ",noOrders:"ഇതുവരെ ഓർഡറുകളില്ല.",openWish:"വിഷ്‌ലിസ്റ്റ് തുറക്കുക",
+      settings:"ക്രമീകരണങ്ങൾ",language:"ഭാഷ",location:"സ്ഥലം",chooseLang:"ഭാഷ തിരഞ്ഞെടുക്കുക",cont:"തുടരുക",
+      profSaved:"പ്രൊഫൈൽ സേവ് ചെയ്തു.",setSaved:"ക്രമീകരണങ്ങൾ സേവ് ചെയ്തു.",signedIn:"സൈൻ ഇൻ ചെയ്തു",accCreated:"അക്കൗണ്ട് ഉണ്ടാക്കി",
+      signedOut:"സൈൻ ഔട്ട് ചെയ്തു",orderPlaced:"ഓർഡർ നൽകി. ഇമെയിൽ വഴി സ്ഥിരീകരിക്കും.",fillAll:"എല്ലാ വിവരങ്ങളും നൽകുക.",
+      contact:"ബന്ധപ്പെടുക",addressTitle:"വിലാസം",rights:"എല്ലാ അവകാശങ്ങളും സംരക്ഷിതം.",tagline:"ഗുണമേന്മയുള്ള ഉൽപ്പന്നങ്ങൾ, നിങ്ങളുടെ വീട്ടുപടിക്കൽ.",
+      backAccount:"അക്കൗണ്ടിലേക്ക് മടങ്ങുക",langSaved:"ഭാഷ മാറ്റി.",locUnsupported:"ഈ ഉപകരണത്തിൽ സ്ഥലം പിന്തുണയ്ക്കുന്നില്ല.",
+      locDenied:"സ്ഥലം അനുമതി നൽകിയില്ല.",settingsTitle:"ക്രമീകരണങ്ങൾ",personal:"വ്യക്തിഗത വിവരങ്ങൾ",easy:"എളുപ്പത്തിലുള്ള ഓർഡർ",
+      track:"ഓർഡറുകൾ ട്രാക്ക് ചെയ്യുക",help:"സഹായം വേണോ?",loadErr:"സ്റ്റോർ ലോഡ് ചെയ്യാനായില്ല. റീഫ്രഷ് ചെയ്യുക."},
+  hi:{search:"उत्पाद और श्रेणियाँ खोजें",setLoc:"स्थान चुनें",signIn:"साइन इन",account:"खाता",wishlist:"विशलिस्ट",cart:"कार्ट",
+      categories:"श्रेणियाँ",all:"सभी",allProducts:"सभी उत्पाद",deals:"आज के ऑफ़र",seeAll:"सब देखें",shopCat:"श्रेणी के अनुसार खरीदें",
+      best:"सबसे ज़्यादा बिकने वाले",addCart:"कार्ट में डालें",buyNow:"अभी खरीदें",outStock:"स्टॉक में नहीं",inStock:"स्टॉक में है",
+      unavailable:"उपलब्ध नहीं",qty:"मात्रा",saveWish:"विशलिस्ट में सहेजें",savedWish:"विशलिस्ट में सहेजा गया",about:"इस उत्पाद के बारे में",
+      noDesc:"अभी कोई विवरण नहीं।",sortBy:"क्रमबद्ध करें",featured:"विशेष",topRated:"सर्वश्रेष्ठ रेटिंग",lowHigh:"कीमत: कम से ज़्यादा",
+      highLow:"कीमत: ज़्यादा से कम",maxPrice:"अधिकतम कीमत",inStockOnly:"केवल स्टॉक वाले",noMatch:"आपके फ़िल्टर से कोई उत्पाद मेल नहीं खाता।",
+      noProducts:"अभी कोई उत्पाद नहीं।",noDeals:"अभी कोई ऑफ़र नहीं।",noCats:"अभी कोई श्रेणी नहीं।",resultsFor:"परिणाम",
+      items:"आइटम",item:"आइटम",emptyCart:"आपकी कार्ट खाली है",browse:"उत्पाद देखें और यहाँ जोड़ें।",continueShop:"खरीदारी जारी रखें",
+      cartTitle:"शॉपिंग कार्ट",summary:"ऑर्डर सारांश",total:"कुल",signInOrder:"ऑर्डर देने के लिए साइन इन करें।",
+      signInCont:"आगे बढ़ने के लिए साइन इन करें",addrNeeded:"आगे बढ़ने के लिए डिलीवरी पता जोड़ें।",addAddr:"डिलीवरी पता जोड़ें",
+      deliverTo:"यहाँ डिलीवर करें",placeOrder:"ऑर्डर दें",confirmTo:"पुष्टि भेजी जाएगी",remove:"हटाएँ",added:"कार्ट में जोड़ा गया",
+      wishEmpty:"आपकी विशलिस्ट खाली है।",wishTitle:"मेरी विशलिस्ट",createAcc:"खाता बनाएँ",email:"ईमेल",password:"पासवर्ड",
+      pwMin:"पासवर्ड (कम से कम 6 अक्षर)",fullName:"पूरा नाम",phone:"फ़ोन नंबर",signOut:"साइन आउट",profile:"प्रोफ़ाइल और डिलीवरी पता",
+      save:"सहेजें",area:"इलाका / पिनकोड",address:"पूरा डिलीवरी पता",useLoc:"वर्तमान स्थान उपयोग करें",noLoc:"अभी कोई स्थान सहेजा नहीं",
+      locSaved:"स्थान सहेजा गया।",myOrders:"मेरे ऑर्डर",noOrders:"अभी कोई ऑर्डर नहीं।",openWish:"विशलिस्ट खोलें",settings:"सेटिंग्स",
+      language:"भाषा",location:"स्थान",chooseLang:"अपनी भाषा चुनें",cont:"जारी रखें",profSaved:"प्रोफ़ाइल सहेजी गई।",
+      setSaved:"सेटिंग्स सहेजी गईं।",signedIn:"साइन इन हो गए",accCreated:"खाता बन गया",signedOut:"साइन आउट हो गए",
+      orderPlaced:"ऑर्डर दिया गया। ईमेल से पुष्टि करेंगे।",fillAll:"कृपया सभी फ़ील्ड भरें।",contact:"संपर्क",addressTitle:"पता",
+      rights:"सर्वाधिकार सुरक्षित।",tagline:"गुणवत्तापूर्ण उत्पाद, आपके दरवाज़े तक।",backAccount:"खाते पर वापस जाएँ",
+      langSaved:"भाषा बदल दी गई।",locUnsupported:"इस डिवाइस पर स्थान समर्थित नहीं है।",locDenied:"स्थान की अनुमति नहीं दी गई।",
+      settingsTitle:"सेटिंग्स",personal:"व्यक्तिगत विवरण",easy:"आसान ऑर्डरिंग",track:"अपने ऑर्डर ट्रैक करें",help:"मदद चाहिए?",
+      loadErr:"स्टोर लोड नहीं हो सका। पेज रीफ़्रेश करें।"},
+  ar:{search:"ابحث عن المنتجات والفئات",setLoc:"حدد الموقع",signIn:"تسجيل الدخول",account:"الحساب",wishlist:"قائمة الأمنيات",cart:"السلة",
+      categories:"الفئات",all:"الكل",allProducts:"جميع المنتجات",deals:"عروض اليوم",seeAll:"عرض الكل",shopCat:"تسوق حسب الفئة",
+      best:"الأكثر مبيعاً",addCart:"أضف إلى السلة",buyNow:"اشترِ الآن",outStock:"غير متوفر",inStock:"متوفر",unavailable:"غير متاح",
+      qty:"الكمية",saveWish:"احفظ في قائمة الأمنيات",savedWish:"محفوظ في قائمة الأمنيات",about:"حول هذا المنتج",noDesc:"لا يوجد وصف بعد.",
+      sortBy:"ترتيب حسب",featured:"المميز",topRated:"الأعلى تقييماً",lowHigh:"السعر: من الأقل للأعلى",highLow:"السعر: من الأعلى للأقل",
+      maxPrice:"أقصى سعر",inStockOnly:"المتوفر فقط",noMatch:"لا توجد منتجات تطابق الفلاتر.",noProducts:"لا توجد منتجات بعد.",
+      noDeals:"لا توجد عروض الآن.",noCats:"لا توجد فئات بعد.",resultsFor:"نتائج البحث عن",items:"عناصر",item:"عنصر",
+      emptyCart:"سلتك فارغة",browse:"تصفح المنتجات وأضفها هنا.",continueShop:"متابعة التسوق",cartTitle:"سلة التسوق",
+      summary:"ملخص الطلب",total:"المجموع",signInOrder:"سجّل الدخول لإتمام طلبك.",signInCont:"سجّل الدخول للمتابعة",
+      addrNeeded:"أضف عنوان التوصيل للمتابعة.",addAddr:"أضف عنوان التوصيل",deliverTo:"التوصيل إلى",placeOrder:"تأكيد الطلب",
+      confirmTo:"سيتم إرسال التأكيد إلى",remove:"إزالة",added:"تمت الإضافة إلى السلة",wishEmpty:"قائمة الأمنيات فارغة.",
+      wishTitle:"قائمة أمنياتي",createAcc:"إنشاء حساب",email:"البريد الإلكتروني",password:"كلمة المرور",
+      pwMin:"كلمة المرور (6 أحرف على الأقل)",fullName:"الاسم الكامل",phone:"رقم الهاتف",signOut:"تسجيل الخروج",
+      profile:"الملف الشخصي وعنوان التوصيل",save:"حفظ",area:"المنطقة / الرمز البريدي",address:"عنوان التوصيل الكامل",
+      useLoc:"استخدم الموقع الحالي",noLoc:"لم يتم حفظ موقع بعد",locSaved:"تم حفظ الموقع.",myOrders:"طلباتي",
+      noOrders:"لا توجد طلبات بعد.",openWish:"افتح قائمة الأمنيات",settings:"الإعدادات",language:"اللغة",location:"الموقع",
+      chooseLang:"اختر لغتك",cont:"متابعة",profSaved:"تم حفظ الملف الشخصي.",setSaved:"تم حفظ الإعدادات.",signedIn:"تم تسجيل الدخول",
+      accCreated:"تم إنشاء الحساب",signedOut:"تم تسجيل الخروج",orderPlaced:"تم تقديم الطلب. سنؤكده عبر البريد.",
+      fillAll:"يرجى ملء جميع الحقول.",contact:"اتصل بنا",addressTitle:"العنوان",rights:"جميع الحقوق محفوظة.",
+      tagline:"منتجات عالية الجودة تصل إلى بابك.",backAccount:"العودة إلى الحساب",langSaved:"تم تغيير اللغة.",
+      locUnsupported:"الموقع غير مدعوم على هذا الجهاز.",locDenied:"لم يتم السماح بالوصول إلى الموقع.",settingsTitle:"الإعدادات",
+      personal:"البيانات الشخصية",easy:"طلب سهل",track:"تتبع طلباتك",help:"تحتاج مساعدة؟",loadErr:"تعذّر تحميل المتجر. يرجى تحديث الصفحة."},
+  kn:{search:"ಉತ್ಪನ್ನಗಳು ಮತ್ತು ವರ್ಗಗಳನ್ನು ಹುಡುಕಿ",setLoc:"ಸ್ಥಳ ನಿಗದಿಪಡಿಸಿ",signIn:"ಸೈನ್ ಇನ್",account:"ಖಾತೆ",wishlist:"ವಿಶ್‌ಲಿಸ್ಟ್",
+      cart:"ಕಾರ್ಟ್",categories:"ವರ್ಗಗಳು",all:"ಎಲ್ಲಾ",allProducts:"ಎಲ್ಲಾ ಉತ್ಪನ್ನಗಳು",deals:"ಇಂದಿನ ಡೀಲ್‌ಗಳು",
+      seeAll:"ಎಲ್ಲವನ್ನೂ ನೋಡಿ",shopCat:"ವರ್ಗದ ಪ್ರಕಾರ ಖರೀದಿಸಿ",best:"ಹೆಚ್ಚು ಮಾರಾಟವಾದವು",addCart:"ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿ",
+      buyNow:"ಈಗಲೇ ಖರೀದಿಸಿ",outStock:"ಸ್ಟಾಕ್ ಇಲ್ಲ",inStock:"ಸ್ಟಾಕ್ ಇದೆ",unavailable:"ಲಭ್ಯವಿಲ್ಲ",qty:"ಪ್ರಮಾಣ",
+      saveWish:"ವಿಶ್‌ಲಿಸ್ಟ್‌ಗೆ ಉಳಿಸಿ",savedWish:"ವಿಶ್‌ಲಿಸ್ಟ್‌ನಲ್ಲಿದೆ",about:"ಈ ಉತ್ಪನ್ನದ ಬಗ್ಗೆ",noDesc:"ಇನ್ನೂ ವಿವರಣೆ ಇಲ್ಲ.",
+      sortBy:"ವಿಂಗಡಿಸಿ",featured:"ವಿಶೇಷ",topRated:"ಅತ್ಯುತ್ತಮ ರೇಟಿಂಗ್",lowHigh:"ಬೆಲೆ: ಕಡಿಮೆಯಿಂದ ಹೆಚ್ಚಿನದಕ್ಕೆ",
+      highLow:"ಬೆಲೆ: ಹೆಚ್ಚಿನಿಂದ ಕಡಿಮೆಗೆ",maxPrice:"ಗರಿಷ್ಠ ಬೆಲೆ",inStockOnly:"ಸ್ಟಾಕ್ ಇರುವವು ಮಾತ್ರ",
+      noMatch:"ಫಿಲ್ಟರ್‌ಗಳಿಗೆ ಹೊಂದುವ ಉತ್ಪನ್ನಗಳಿಲ್ಲ.",noProducts:"ಇನ್ನೂ ಉತ್ಪನ್ನಗಳಿಲ್ಲ.",noDeals:"ಈಗ ಡೀಲ್‌ಗಳಿಲ್ಲ.",
+      noCats:"ಇನ್ನೂ ವರ್ಗಗಳಿಲ್ಲ.",resultsFor:"ಫಲಿತಾಂಶಗಳು",items:"ಐಟಂಗಳು",item:"ಐಟಂ",emptyCart:"ನಿಮ್ಮ ಕಾರ್ಟ್ ಖಾಲಿಯಾಗಿದೆ",
+      browse:"ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ ಇಲ್ಲಿ ಸೇರಿಸಿ.",continueShop:"ಶಾಪಿಂಗ್ ಮುಂದುವರಿಸಿ",cartTitle:"ಶಾಪಿಂಗ್ ಕಾರ್ಟ್",
+      summary:"ಆರ್ಡರ್ ಸಾರಾಂಶ",total:"ಒಟ್ಟು",signInOrder:"ಆರ್ಡರ್ ಮಾಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ.",signInCont:"ಮುಂದುವರಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ",
+      addrNeeded:"ಮುಂದುವರಿಸಲು ವಿತರಣಾ ವಿಳಾಸ ಸೇರಿಸಿ.",addAddr:"ವಿತರಣಾ ವಿಳಾಸ ಸೇರಿಸಿ",deliverTo:"ಇಲ್ಲಿಗೆ ತಲುಪಿಸಿ",
+      placeOrder:"ಆರ್ಡರ್ ಮಾಡಿ",confirmTo:"ದೃಢೀಕರಣವನ್ನು ಕಳುಹಿಸಲಾಗುವುದು",remove:"ತೆಗೆದುಹಾಕಿ",added:"ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ",
+      wishEmpty:"ವಿಶ್‌ಲಿಸ್ಟ್ ಖಾಲಿಯಾಗಿದೆ.",wishTitle:"ನನ್ನ ವಿಶ್‌ಲಿಸ್ಟ್",createAcc:"ಖಾತೆ ರಚಿಸಿ",email:"ಇಮೇಲ್",
+      password:"ಪಾಸ್‌ವರ್ಡ್",pwMin:"ಪಾಸ್‌ವರ್ಡ್ (ಕನಿಷ್ಠ 6 ಅಕ್ಷರ)",fullName:"ಪೂರ್ಣ ಹೆಸರು",phone:"ಫೋನ್ ಸಂಖ್ಯೆ",
+      signOut:"ಸೈನ್ ಔಟ್",profile:"ಪ್ರೊಫೈಲ್ ಮತ್ತು ವಿತರಣಾ ವಿಳಾಸ",save:"ಉಳಿಸಿ",area:"ಪ್ರದೇಶ / ಪಿನ್‌ಕೋಡ್",
+      address:"ಪೂರ್ಣ ವಿತರಣಾ ವಿಳಾಸ",useLoc:"ಪ್ರಸ್ತುತ ಸ್ಥಳ ಬಳಸಿ",noLoc:"ಇನ್ನೂ ಸ್ಥಳ ಉಳಿಸಿಲ್ಲ",locSaved:"ಸ್ಥಳ ಉಳಿಸಲಾಗಿದೆ.",
+      myOrders:"ನನ್ನ ಆರ್ಡರ್‌ಗಳು",noOrders:"ಇನ್ನೂ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.",openWish:"ವಿಶ್‌ಲಿಸ್ಟ್ ತೆರೆಯಿರಿ",settings:"ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+      language:"ಭಾಷೆ",location:"ಸ್ಥಳ",chooseLang:"ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಆರಿಸಿ",cont:"ಮುಂದುವರಿಸಿ",profSaved:"ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಿದೆ.",
+      setSaved:"ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಉಳಿಸಲಾಗಿದೆ.",signedIn:"ಸೈನ್ ಇನ್ ಆಗಿದೆ",accCreated:"ಖಾತೆ ರಚಿಸಲಾಗಿದೆ",signedOut:"ಸೈನ್ ಔಟ್ ಆಗಿದೆ",
+      orderPlaced:"ಆರ್ಡರ್ ಮಾಡಲಾಗಿದೆ. ಇಮೇಲ್ ಮೂಲಕ ದೃಢೀಕರಿಸುತ್ತೇವೆ.",fillAll:"ಎಲ್ಲಾ ಕ್ಷೇತ್ರಗಳನ್ನು ತುಂಬಿ.",
+      contact:"ಸಂಪರ್ಕ",addressTitle:"ವಿಳಾಸ",rights:"ಎಲ್ಲಾ ಹಕ್ಕುಗಳನ್ನು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ.",
+      tagline:"ಗುಣಮಟ್ಟದ ಉತ್ಪನ್ನಗಳು, ನಿಮ್ಮ ಮನೆ ಬಾಗಿಲಿಗೆ.",backAccount:"ಖಾತೆಗೆ ಹಿಂತಿರುಗಿ",langSaved:"ಭಾಷೆ ಬದಲಾಯಿಸಲಾಗಿದೆ.",
+      locUnsupported:"ಈ ಸಾಧನದಲ್ಲಿ ಸ್ಥಳ ಬೆಂಬಲಿತವಾಗಿಲ್ಲ.",locDenied:"ಸ್ಥಳ ಅನುಮತಿ ನೀಡಲಾಗಿಲ್ಲ.",settingsTitle:"ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+      personal:"ವೈಯಕ್ತಿಕ ವಿವರಗಳು",easy:"ಸುಲಭ ಆರ್ಡರ್",track:"ನಿಮ್ಮ ಆರ್ಡರ್‌ಗಳನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ",help:"ಸಹಾಯ ಬೇಕೇ?",
+      loadErr:"ಸ್ಟೋರ್ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ."}
+};
+
+/* =========================================================
+   DATA: sample content, database, accounts
+   ========================================================= */
+const placeholder = (t, bg = "FFC914", fg = "1F2A44") => `https://placehold.co/600x600/${bg}/${fg}/png?text=${encodeURIComponent(t)}`;
+const SEED = {
+  categories: [
+    {id:"grocery",name:"Grocery",icon:"🥫"},{id:"stationery",name:"Stationery",icon:"✏️"},
+    {id:"electronics",name:"Electronics",icon:"🎧"},{id:"home",name:"Home & Kitchen",icon:"🏠"},{id:"fashion",name:"Fashion",icon:"👕"}
+  ],
+  banners: [
+    {id:"b1",title:"Everyday essentials",text:"Groceries and stationery at fair prices.",btn:"Shop groceries",cat:"grocery",bg:"#1F2A44",fg:"#FFFFFF",active:true},
+    {id:"b2",title:"New in Electronics",text:"Audio and gadgets chosen for quality and value.",btn:"Explore electronics",cat:"electronics",bg:"#2563EB",fg:"#FFFFFF",active:true},
+    {id:"b3",title:"Home essentials",text:"Kitchen and home products for everyday use.",btn:"Shop home",cat:"home",bg:"#FFC914",fg:"#1F2A44",active:true}
+  ],
+  products: [
+    {id:"p1",name:"Basmati Rice 1kg",category:"grocery",price:120,mrp:150,stock:20,rating:4.4,deal:true,image:placeholder("Basmati Rice"),description:"Long grain basmati rice with a fine aroma. 1 kg pack."},
+    {id:"p2",name:"Premium A4 Notebook, 200 pages",category:"stationery",price:45,mrp:60,stock:15,rating:4.2,deal:true,image:placeholder("Notebook"),description:"A4 size, 200 pages, single line ruling, smooth paper."},
+    {id:"p3",name:"Gel Pen Set, 10 colours",category:"stationery",price:89,mrp:120,stock:30,rating:4.5,deal:false,image:placeholder("Gel Pens"),description:"Smooth-writing gel pens in ten colours."},
+    {id:"p4",name:"Wireless Earbuds with Charging Case",category:"electronics",price:1499,mrp:2499,stock:8,rating:4.3,deal:true,image:placeholder("Earbuds"),description:"Bluetooth earbuds with a charging case for everyday use."},
+    {id:"p5",name:"Stainless Steel Water Bottle 1L",category:"home",price:399,mrp:599,stock:0,rating:4.1,deal:false,image:placeholder("Bottle"),description:"Double-wall insulated bottle. Keeps drinks cold for hours."},
+    {id:"p6",name:"Electric Kettle 1.5L",category:"home",price:899,mrp:1299,stock:12,rating:4.6,deal:true,image:placeholder("Kettle"),description:"Fast-boil kettle with auto shut-off and cool-touch handle."},
+    {id:"p7",name:"Cotton Round-Neck T-Shirt",category:"fashion",price:349,mrp:599,stock:25,rating:4.0,deal:false,image:placeholder("T-Shirt"),description:"Soft cotton t-shirt for daily wear."}
+  ],
+  publicConfig: {name: XK.STORE.name, email: XK.STORE.email, address: XK.STORE.address},
+  privateConfig: {whatsapp: "919562638431"}
+};
+
+const FB = !!(XK.FIREBASE_CONFIG && window.firebase);
+let fdb = null, fauth = null;
+try {
+  if (FB) { firebase.initializeApp(XK.FIREBASE_CONFIG); fdb = firebase.firestore(); fauth = firebase.auth(); }
+} catch (e) { console.error(e); }
+
+function ldb(){
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem("xk_db")); } catch (e) {}
+  if (!d){
+    d = {categories: SEED.categories, banners: SEED.banners, products: SEED.products, orders: [], users: [],
+         config: {public: SEED.publicConfig, private: SEED.privateConfig}};
+    localStorage.setItem("xk_db", JSON.stringify(d));
+  }
+  return d;
+}
+function lsave(d){ localStorage.setItem("xk_db", JSON.stringify(d)); }
+
+const DB = {
+  async list(col){
+    if (FB){ const s = await fdb.collection(col).get(); return s.docs.map(x => ({...x.data(), id: x.id})); }
+    return (ldb()[col] || []).slice();
+  },
+  async listWhere(col, field, value){
+    if (FB){ const s = await fdb.collection(col).where(field, "==", value).get(); return s.docs.map(x => ({...x.data(), id: x.id})); }
+    return (ldb()[col] || []).filter(x => x[field] === value);
+  },
+  async set(col, id, data){
+    if (FB) return fdb.collection(col).doc(id).set(data, {merge: true});
+    const d = ldb(); d[col] = d[col] || [];
+    const i = d[col].findIndex(x => x.id === id);
+    if (i >= 0) d[col][i] = {...d[col][i], ...data, id}; else d[col].push({...data, id});
+    lsave(d);
+  },
+  async getConfig(name){
+    if (FB){ const s = await fdb.collection("config").doc(name).get(); return s.exists ? s.data() : {}; }
+    return ldb().config[name] || {};
+  }
+};
+
+const AUTH = {
+  _cbs: [],
+  current(){
+    if (FB) return fauth.currentUser ? {uid: fauth.currentUser.uid, email: fauth.currentUser.email} : null;
+    try { return JSON.parse(localStorage.getItem("xk_session")); } catch (e) { return null; }
+  },
+  onChange(cb){
+    this._cbs.push(cb);
+    if (FB) fauth.onAuthStateChanged(u => cb(u ? {uid: u.uid, email: u.email} : null));
+    else cb(this.current());
+  },
+  _notify(){ if (!FB) this._cbs.forEach(cb => cb(this.current())); },
+  async signUp({name, email, phone, password}){
+    if (FB){
+      const c = await fauth.createUserWithEmailAndPassword(email, password);
+      await fdb.collection("users").doc(c.user.uid).set({name, email, phone, area: "", address: "", location: null, lang: "", created: new Date().toISOString()});
+      return;
+    }
+    const d = ldb();
+    if (d.users.some(u => u.email === email)) throw new Error("This email is already registered.");
+    const uid = "u" + Date.now();
+    d.users.push({id: uid, name, email, phone, password, area: "", address: "", location: null, lang: "", created: new Date().toISOString()});
+    lsave(d);
+    localStorage.setItem("xk_session", JSON.stringify({uid, email}));
+    this._notify();
+  },
+  async signIn(email, password){
+    if (FB){ await fauth.signInWithEmailAndPassword(email, password); return; }
+    const u = ldb().users.find(x => x.email === email && x.password === password);
+    if (!u) throw new Error("Email or password is incorrect.");
+    localStorage.setItem("xk_session", JSON.stringify({uid: u.id, email}));
+    this._notify();
+  },
+  async signOut(){
+    if (FB) return fauth.signOut();
+    localStorage.removeItem("xk_session");
+    this._notify();
+  },
+  async profile(uid){
+    if (FB){ const s = await fdb.collection("users").doc(uid).get(); return s.exists ? {...s.data(), id: uid} : null; }
+    const u = ldb().users.find(x => x.id === uid); if (!u) return null;
+    const {password, ...rest} = u; return rest;
+  },
+  saveProfile(uid, data){ return DB.set("users", uid, data); }
+};
+
+/* =========================================================
+   STATE & HELPERS
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => XK.CURRENCY + Number(n || 0).toLocaleString("en-IN", {maximumFractionDigits: 2});
+const stars = r => { const n = Math.round(Number(r) || 0); return "★".repeat(n) + "☆".repeat(5 - n); };
+const empty = msg => `<div class="empty">${msg}</div>`;
+
+const S = {
+  view: "home", catId: "all", q: "", sort: "default", max: 0, maxAll: 0, inStock: false,
+  pid: null, qty: 1, user: null, profile: null, orders: [], cats: [], products: [], banners: [],
+  pub: {}, bi: 0, flash: "", err: "", lang: localStorage.getItem("xk_lang") || "en", pickLang: "en"
+};
+let cart = JSON.parse(localStorage.getItem("xk_cart") || "{}");
+let wish = JSON.parse(localStorage.getItem("xk_wish") || "[]");
+let authMode = "signin";
+
+const t = k => (I18N[S.lang] && I18N[S.lang][k]) || I18N.en[k] || k;
+const langDir = () => (LANGS.find(l => l.code === S.lang) || LANGS[0]).dir;
+const cartCount = () => Object.values(cart).reduce((a, b) => a + b, 0);
+const saveCart = () => localStorage.setItem("xk_cart", JSON.stringify(cart));
+const saveWish = () => localStorage.setItem("xk_wish", JSON.stringify(wish));
+const findP = id => S.products.find(p => p.id === id);
+const storeName = () => S.pub.name || XK.STORE.name;
+const storeEmail = () => S.pub.email || XK.STORE.email;
+const storeAddress = () => S.pub.address || XK.STORE.address;
+
+function toast(msg){
+  const el = $("toast"); el.textContent = msg; el.style.display = "block";
+  clearTimeout(el._h); el._h = setTimeout(() => el.style.display = "none", 1800);
+}
+
+/* =========================================================
+   LANGUAGE
+   ========================================================= */
+function applyLangDir(){
+  document.documentElement.lang = S.lang;
+  document.documentElement.dir = langDir();
+}
+function buildLangPicker(){
+  $("lgList").innerHTML = LANGS.map(l =>
+    `<button class="lopt ${l.code === S.pickLang ? "on" : ""}" onclick="S.pickLang='${l.code}';buildLangPicker()">${l.name}</button>`).join("");
+}
+function confirmLangPick(){
+  S.lang = S.pickLang;
+  localStorage.setItem("xk_lang", S.lang);
+  $("lang").classList.remove("show");
+  applyLangDir();
+  render();
+}
+async function setLanguage(code){
+  S.lang = code;
+  localStorage.setItem("xk_lang", code);
+  applyLangDir();
+  if (S.user){
+    try { await AUTH.saveProfile(S.user.uid, {lang: code}); S.profile = {...(S.profile || {}), lang: code}; } catch (e) {}
+  }
+  S.flash = t("langSaved");
+  render();
+}
+
+/* =========================================================
+   NAVIGATION & LAYOUT
+   ========================================================= */
+function render(){
+  applyLangDir();
+  const showCats = S.view === "home" || S.view === "category";
+  $("app").innerHTML = header() + (showCats ? catStrip() : "") +
+    `<main class="container main">${view()}</main>` + footer() + bottomNav();
+  paintHero();
+}
+function go(v, opts = {}){
+  Object.assign(S, {view: v}, opts);
+  if (v === "product") S.qty = 1;
+  render();
+  window.scrollTo(0, 0);
+}
+function openCat(id){ go("category", {catId: id, q: ""}); }
+function doSearch(e){ e.preventDefault(); go("category", {catId: "all", q: $("q").value.trim()}); }
+
+function header(){
+  const first = S.profile?.name ? S.profile.name.split(" ")[0] : "";
+  const area = S.profile?.area || t("setLoc");
+  return `<header class="top"><div class="container top-in">
+    <div class="logo" onclick="go('home')"><b>X</b><span>kart</span></div>
+    <form class="search" onsubmit="doSearch(event)">
+      <input id="q" placeholder="${esc(t("search"))}" value="${esc(S.q)}">
+      <button type="submit">🔍</button>
+    </form>
+    <button class="tbtn loc" onclick="go('settings')">📍 ${esc(area)}</button>
+    <button class="tbtn" onclick="go('account')">👤 <span class="lbl">${S.user ? esc(first || t("account")) : esc(t("signIn"))}</span></button>
+    <button class="tbtn" onclick="go('wish')">♡ <span class="lbl">${esc(t("wishlist"))}</span></button>
+    <button class="tbtn" onclick="go('cart')">🛒 <span class="lbl">${esc(t("cart"))}</span><span class="n">${cartCount()}</span></button>
+  </div></header>`;
+}
+function catStrip(){
+  return `<nav class="catstrip"><div class="container strip">
+    <button onclick="openCat('all')"><span class="ico">🛍️</span>${esc(t("all"))}</button>
+    ${S.cats.map(c => `<button onclick="openCat('${esc(c.id)}')"><span class="ico">${esc(c.icon || "")}</span>${esc(c.name)}</button>`).join("")}
+  </div></nav>`;
+}
+function footer(){
+  return `<footer><div class="container">
+    <div class="foot">
+      <div><h4>${esc(storeName())}</h4><p>${esc(t("tagline"))}</p></div>
+      <div><h4>${esc(t("contact"))}</h4><p><a href="mailto:${esc(storeEmail())}">${esc(storeEmail())}</a></p></div>
+      <div><h4>${esc(t("addressTitle"))}</h4><p>${esc(storeAddress())}</p></div>
+    </div>
+    <div class="copy">© ${new Date().getFullYear()} ${esc(storeName())}. ${esc(t("rights"))}</div>
+  </div></footer>`;
+}
+function bottomNav(){
+  const b = (label, icon, fn, on) => `<button class="${on ? "on" : ""}" onclick="${fn}"><span>${icon}</span>${esc(label)}</button>`;
+  return `<nav class="bottomnav">
+    ${b(t("home"), "⌂", "go('home')", S.view === "home")}
+    ${(S.view === "home" || S.view === "category") ? b(t("categories"), "▦", "openCat('all')", S.view === "category") : ""}
+    ${b(t("wishlist"), "♡", "go('wish')", S.view === "wish")}
+    ${b(t("account"), "👤", "go('account')", S.view === "account" || S.view === "settings")}
+    ${b(t("cart"), "🛒", "go('cart')", S.view === "cart")}
+  </nav>`;
+}
+function view(){
+  switch (S.view){
+    case "category": return listing();
+    case "product": return productPage();
+    case "cart": return cartPage();
+    case "account": return accountPage();
+    case "settings": return settingsPage();
+    case "wish": return wishPage();
+    default: return home();
+  }
+}
+
+/* =========================================================
+   HOME
+   ========================================================= */
+function home(){
+  const deals = S.products.filter(p => p.deal);
+  const best = [...S.products].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 8);
+  return `
+    <section class="hero" id="hero"></section>
+    <div class="block">
+      <div class="bh"><h2>${esc(t("deals"))}</h2><button class="link" onclick="openCat('all')">${esc(t("seeAll"))}</button></div>
+      <div class="hscroll">${deals.map(card).join("") || empty(t("noDeals"))}</div>
+    </div>
+    <div class="block">
+      <h2>${esc(t("shopCat"))}</h2>
+      <div class="catgrid">${S.cats.map(c => `<button class="catcard" onclick="openCat('${esc(c.id)}')"><span>${esc(c.icon || "")}</span><b>${esc(c.name)}</b></button>`).join("") || empty(t("noCats"))}</div>
+    </div>
+    <div class="block">
+      <h2>${esc(t("best"))}</h2>
+      <div class="grid">${best.map(card).join("") || empty(t("noProducts"))}</div>
+    </div>`;
+}
+function paintHero(){
+  const el = $("hero");
+  if (!el || !S.banners.length) return;
+  const b = S.banners[S.bi % S.banners.length];
+  el.style.background = b.bg; el.style.color = b.fg;
+  el.innerHTML = `<h1>${esc(b.title)}</h1><p>${esc(b.text)}</p>
+    <div><button class="btn-y" onclick="openCat('${esc(b.cat)}')">${esc(b.btn)}</button></div>
+    <div class="dots">${S.banners.map((_, i) => `<i class="${i === S.bi % S.banners.length ? "on" : ""}" onclick="S.bi=${i};paintHero()"></i>`).join("")}</div>`;
+}
+
+/* =========================================================
+   PRODUCT CARDS, LISTING, PRODUCT PAGE
+   ========================================================= */
+function card(p){
+  const out = p.stock === 0;
+  const liked = wish.includes(p.id);
+  const off = p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0;
+  return `<article class="card">
+    <button class="heart" aria-label="Wishlist" onclick="toggleWish('${esc(p.id)}')">${liked ? "♥" : "♡"}</button>
+    <div class="cimg" onclick="go('product',{pid:'${esc(p.id)}'})"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy"></div>
+    <div class="cbody" onclick="go('product',{pid:'${esc(p.id)}'})">
+      <h3>${esc(p.name)}</h3>
+      <div class="muted"><span class="stars">${stars(p.rating)}</span> ${p.rating ? Number(p.rating).toFixed(1) : ""}</div>
+      <div class="prices"><b>${money(p.price)}</b>${p.mrp ? `<s>${money(p.mrp)}</s>` : ""}${off ? `<em>${off}%</em>` : ""}</div>
+      <div class="${out ? "bad" : "good"}">${esc(out ? t("outStock") : t("inStock"))}${p.stock != null && !out ? ` · ${p.stock} left` : ""}</div>
+    </div>
+    <button class="btn-y" ${out ? "disabled" : ""} onclick="addCart('${esc(p.id)}',1)">${esc(out ? t("unavailable") : t("addCart"))}</button>
+  </article>`;
+}
+function listing(){
+  const cat = S.catId === "all" ? null : S.cats.find(c => c.id === S.catId);
+  const q = S.q.toLowerCase();
+  let list = S.products.filter(p =>
+    (!cat || p.category === cat.id) &&
+    (!q || p.name.toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q) || (p.description || "").toLowerCase().includes(q)) &&
+    p.price <= S.max && (!S.inStock || p.stock !== 0));
+  if (S.sort === "low")    list.sort((a, b) => a.price - b.price);
+  if (S.sort === "high")   list.sort((a, b) => b.price - a.price);
+  if (S.sort === "rating") list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+  const title = q ? `${esc(t("resultsFor"))} "${esc(S.q)}"` : (cat ? esc(cat.name) : esc(t("allProducts")));
+  const opt = (v, label) => `<option value="${v}" ${S.sort === v ? "selected" : ""}>${esc(label)}</option>`;
+  return `<div class="listing">
+    <aside class="filters">
+      <h4>${esc(t("sortBy"))}</h4>
+      <select onchange="S.sort=this.value;render()">
+        ${opt("default", t("featured"))}${opt("rating", t("topRated"))}${opt("low", t("lowHigh"))}${opt("high", t("highLow"))}
+      </select>
+      <h4>${esc(t("maxPrice"))}: ${money(S.max)}</h4>
+      <input type="range" min="0" max="${S.maxAll}" value="${S.max}" onchange="S.max=+this.value;render()">
+      <label class="chk"><input type="checkbox" ${S.inStock ? "checked" : ""} onchange="S.inStock=this.checked;render()"> ${esc(t("inStockOnly"))}</label>
+    </aside>
+    <section>
+      <div class="ltitle"><h2>${title}</h2><span class="muted">${list.length} ${esc(list.length === 1 ? t("item") : t("items"))}</span></div>
+      <div class="grid">${list.map(card).join("") || empty(t("noMatch"))}</div>
+    </section>
+  </div>`;
+}
+function productPage(){
+  const p = findP(S.pid);
+  if (!p) return empty(t("unavailable"));
+  const out = p.stock === 0;
+  const off = p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0;
+  const cat = S.cats.find(c => c.id === p.category);
+  return `
+    <div class="crumb"><a onclick="openCat('${esc(p.category)}')">${esc(cat ? cat.name : t("allProducts"))}</a> › ${esc(p.name)}</div>
+    <div class="pwrap">
+      <div class="pimg"><img src="${esc(p.image)}" alt="${esc(p.name)}"></div>
+      <div class="pinfo">
+        <h1>${esc(p.name)}</h1>
+        <div class="muted"><span class="stars">${stars(p.rating)}</span> ${p.rating ? Number(p.rating).toFixed(1) : ""}</div>
+        <div class="prices big"><b>${money(p.price)}</b>${p.mrp ? `<s>${money(p.mrp)}</s>` : ""}${off ? `<em>${off}%</em>` : ""}</div>
+        ${out ? `<p class="bad">${esc(t("outStock"))}</p>` : `
+          <p class="good">${esc(t("inStock"))}${p.stock != null ? ` (${p.stock})` : ""}</p>
+          <div class="qty"><span>${esc(t("qty"))}</span>
+            <button onclick="S.qty=Math.max(1,S.qty-1);render()">−</button><b>${S.qty}</b>
+            <button onclick="S.qty=Math.min(${p.stock ?? 99},S.qty+1);render()">+</button></div>
+          <div class="acts">
+            <button class="btn-y" onclick="addCart('${esc(p.id)}',S.qty)">${esc(t("addCart"))}</button>
+            <button class="btn-n" onclick="buyNow('${esc(p.id)}')">${esc(t("buyNow"))}</button>
+          </div>`}
+        <button class="btn-o wide" style="margin-top:10px" onclick="toggleWish('${esc(p.id)}')">${wish.includes(p.id) ? "♥ " + esc(t("savedWish")) : "♡ " + esc(t("saveWish"))}</button>
+        <h3>${esc(t("about"))}</h3>
+        <p class="desc">${esc(p.description || t("noDesc"))}</p>
+      </div>
+    </div>`;
+}
+function toggleWish(id){
+  wish = wish.includes(id) ? wish.filter(x => x !== id) : [...wish, id];
+  saveWish(); render();
+}
+function wishPage(){
+  const list = S.products.filter(p => wish.includes(p.id));
+  return `<h2 class="ptitle">${esc(t("wishTitle"))} (${list.length})</h2>
+    <div class="grid">${list.map(card).join("") || empty(t("wishEmpty"))}</div>`;
+}
+
+/* =========================================================
+   CART & CHECKOUT
+   ========================================================= */
+function addCart(id, n = 1){
+  const p = findP(id);
+  if (!p || p.stock === 0) return;
+  cart[id] = Math.min((cart[id] || 0) + n, p.stock ?? 99);
+  saveCart();
+  toast(`${t("added")}: ${p.name}`);
+  render();
+}
+function buyNow(id){ addCart(id, S.qty); go("cart"); }
+function chgCart(id, d){
+  const p = findP(id); const n = (cart[id] || 0) + d;
+  if (n <= 0) delete cart[id]; else cart[id] = Math.min(n, p.stock ?? 99);
+  saveCart(); render();
+}
+function rmCart(id){ delete cart[id]; saveCart(); render(); }
+
+function cartPage(){
+  const items = Object.entries(cart).map(([id, q]) => ({p: findP(id), q})).filter(x => x.p);
+  if (!items.length) return `<div class="empty"><h2>${esc(t("emptyCart"))}</h2><p style="margin:10px 0 16px">${esc(t("browse"))}</p>
+    <button class="btn-y" onclick="go('home')">${esc(t("continueShop"))}</button></div>`;
+  const total = items.reduce((a, {p, q}) => a + p.price * q, 0);
+  const count = items.reduce((a, x) => a + x.q, 0);
+  return `<h2 class="ptitle">${esc(t("cartTitle"))} (${count})</h2>
+    <div class="cartwrap">
+      <section>
+        ${items.map(({p, q}) => `<div class="crow">
+          <img src="${esc(p.image)}" alt="${esc(p.name)}">
+          <div class="cmeta"><b>${esc(p.name)}</b><div class="muted">${money(p.price)}</div>
+            <div class="qty"><button onclick="chgCart('${esc(p.id)}',-1)">−</button><b>${q}</b><button onclick="chgCart('${esc(p.id)}',1)">+</button>
+              <button class="link" onclick="rmCart('${esc(p.id)}')">${esc(t("remove"))}</button></div>
+          </div>
+          <div class="lt">${money(p.price * q)}</div>
+        </div>`).join("")}
+      </section>
+      <aside class="summary">
+        <h3>${esc(t("summary"))}</h3>
+        <div class="srow tot"><span>${esc(t("total"))}</span><span>${money(total)}</span></div>
+        ${checkoutBox()}
+      </aside>
+    </div>`;
+}
+function checkoutBox(){
+  if (!S.user) return `<p class="muted" style="margin-bottom:10px">${esc(t("signInOrder"))}</p>
+    <button class="btn-y wide" onclick="go('account')">${esc(t("signInCont"))}</button>`;
+  const p = S.profile || {};
+  if (!p.address) return `<p class="muted" style="margin-bottom:10px">${esc(t("addrNeeded"))}</p>
+    <button class="btn-y wide" onclick="go('account')">${esc(t("addAddr"))}</button>`;
+  const total = S.quote && !S.quote.error ? S.quote.total : Object.entries(cart).reduce((a, [id, q]) => a + (findP(id)?.price || 0) * q, 0);
+  return `<div class="addr"><b>${esc(t("deliverTo"))}</b><br>${esc(p.name || "")} · ${esc(p.phone || "")}<br>${esc(p.address)}</div>
+    <div class="pay-box">
+      <b>Pay with FarmPay</b>
+      <img src="farmpay-qr.jpg" alt="FarmPay QR code">
+      <div class="amt">${money(total)}</div>
+      <div class="muted">Scan the code, pay the amount, then press the button below.</div>
+    </div>
+    <button class="btn-y wide" onclick="placeOrder()">I have paid, place order</button>
+    <p class="muted" style="margin-top:10px">${esc(t("confirmTo"))} ${esc(p.email || "")}</p>`;
+}
+async function placeOrder(){
+  const items = Object.entries(cart).map(([id, q]) => ({p: findP(id), q})).filter(x => x.p);
+  if (!items.length || !S.user || !S.profile?.address) return;
+  const id = "XK" + Date.now().toString().slice(-8);
+  const order = {
+    id, uid: S.user.uid, status: "New", createdAt: new Date().toISOString(),
+    payment: {method: "FarmPay QR", status: "Customer reports paid"},
+    customer: {name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+               address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
+    items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q})),
+    total: items.reduce((a, {p, q}) => a + p.price * q, 0)
+  };
+  try { await DB.set("orders", id, order); }
+  catch (e){ alert(e.message); return; }
+  cart = {}; saveCart();
+  S.orders = [order, ...S.orders];
+  S.flash = `${t("orderPlaced")} (${id})`;
+  go("account");
+}
+
+/* =========================================================
+   ACCOUNT, SETTINGS
+   ========================================================= */
+function accountPage(){
+  const flash = S.flash ? `<div class="flash">${esc(S.flash)}</div>` : "";
+  const err = S.err ? `<p class="err">${esc(S.err)}</p>` : "";
+  S.flash = ""; S.err = "";
+
+  if (!S.user){
+    return `<div class="auth-card">
+      ${flash}
+      <div class="tabs">
+        <button class="${authMode === "signin" ? "on" : ""}" onclick="authMode='signin';render()">${esc(t("signIn"))}</button>
+        <button class="${authMode === "signup" ? "on" : ""}" onclick="authMode='signup';render()">${esc(t("createAcc"))}</button>
+      </div>
+      ${authMode === "signin" ? `
+        <form onsubmit="doSignIn(event)">
+          <label>${esc(t("email"))} / ${esc(t("phone"))}</label><input class="f" name="id" placeholder="you@example.com or 9562XXXXXX" required>
+          <label>${esc(t("password"))}</label><input class="f" name="password" type="password" required minlength="6">
+          ${err}<button class="btn-y wide">${esc(t("signIn"))}</button>
+        </form>` : `
+        <form onsubmit="doSignUp(event)">
+          <label>${esc(t("fullName"))}</label><input class="f" name="name" required>
+          <label>${esc(t("email"))} <span class="muted">(or phone below)</span></label><input class="f" name="email" type="email">
+          <label>${esc(t("phone"))} <span class="muted">(or email above)</span></label><input class="f" name="phone" type="tel">
+          <label>${esc(t("area"))}</label><input class="f" name="area">
+          <div class="geo"><span id="sLoc">${esc(t("noLoc"))}</span><button type="button" class="btn-o" onclick="grabLoc()">${esc(t("useLoc"))}</button></div>
+          <label>${esc(t("pwMin"))}</label><input class="f" name="password" type="password" required minlength="6">
+          ${err}<button class="btn-y wide">${esc(t("createAcc"))}</button>
+        </form>`}
+    </div>`;
+  }
+
+  const p = S.profile || {};
+  const initial = (p.name || S.user.email || "U").charAt(0).toUpperCase();
+  return `<div class="acc">
+    <aside class="acard">
+      <div class="avatar">${esc(initial)}</div>
+      <h3>${esc(p.name || t("account"))}</h3>
+      <p class="muted">${esc(p.email || p.phone || "")}</p>
+      <button class="btn-o" onclick="go('settings')">${esc(t("settings"))}</button>
+      <button class="btn-o" onclick="doSignOut()">${esc(t("signOut"))}</button>
+    </aside>
+    <section>
+      ${flash}${err}
+      <div class="panel">
+        <h3>${esc(t("profile"))}</h3>
+        <form onsubmit="saveProfile(event)">
+          <label>${esc(t("fullName"))}</label><input class="f" name="name" value="${esc(p.name || "")}" required>
+          <label>${esc(t("phone"))}</label><input class="f" name="phone" type="tel" value="${esc(p.phone || "")}" required>
+          <label>${esc(t("area"))}</label><input class="f" name="area" value="${esc(p.area || "")}">
+          <label>${esc(t("address"))}</label><textarea class="f" name="address" rows="3" required>${esc(p.address || "")}</textarea>
+          <div class="geo">
+            <span>${p.location ? `${esc(t("locSaved"))} ${Number(p.location.lat).toFixed(4)}, ${Number(p.location.lng).toFixed(4)}` : esc(t("noLoc"))}</span>
+            <button type="button" class="btn-o" onclick="useLocation()">${esc(t("useLoc"))}</button>
+          </div>
+          <button class="btn-y">${esc(t("save"))}</button>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>${esc(t("myOrders"))}</h3>
+        ${S.orders.length ? S.orders.map(o => `<div class="orow">
+            <div><b>${esc(o.id)}</b> <span class="tag">${esc(o.status)}</span>
+              <div class="muted">${new Date(o.createdAt).toLocaleDateString()} · ${o.items.map(i => esc(i.name) + " × " + i.qty).join(", ")}</div></div>
+            <div style="text-align:end"><b>${money(o.total)}</b><div><button class="link" onclick="downloadInvoice('${esc(o.id)}')">Invoice</button></div>${["New","Confirmed"].includes(o.status) ? `<div><button class="link" onclick="cancelOrder('${esc(o.id)}')">Cancel order</button></div>` : ""}</div></div>`).join("") : `<p class="muted">${esc(t("noOrders"))}</p>`}
+      </div>
+      <div class="panel">
+        <h3>${esc(t("wishlist"))} (${wish.length})</h3>
+        <button class="btn-o" onclick="go('wish')">${esc(t("openWish"))}</button>
+      </div>
+    </section>
+  </div>`;
+}
+
+function settingsPage(){
+  const flash = S.flash ? `<div class="flash">${esc(S.flash)}</div>` : "";
+  S.flash = "";
+  const p = S.profile || {};
+  const langOpts = LANGS.map(l => `<option value="${l.code}" ${l.code === S.lang ? "selected" : ""}>${l.name}</option>`).join("");
+  return `<h2 class="ptitle">${esc(t("settingsTitle"))}</h2>
+    ${flash}
+    <div class="panel">
+      <h3>${esc(t("language"))}</h3>
+      <select class="f" onchange="setLanguage(this.value)">${langOpts}</select>
+      <p class="muted">${S.user ? "Saved to your account." : "Saved on this device."}</p>
+    </div>
+    <div class="panel">
+      <h3>${esc(t("location"))}</h3>
+      ${S.user ? `
+        <form onsubmit="saveLocationSettings(event)">
+          <label>${esc(t("area"))}</label><input class="f" name="area" value="${esc(p.area || "")}">
+          <label>${esc(t("address"))}</label><textarea class="f" name="address" rows="3">${esc(p.address || "")}</textarea>
+          <div class="geo"><span>${p.location ? `${Number(p.location.lat).toFixed(4)}, ${Number(p.location.lng).toFixed(4)}` : esc(t("noLoc"))}</span>
+            <button type="button" class="btn-o" onclick="useLocation()">${esc(t("useLoc"))}</button></div>
+          <button class="btn-y">${esc(t("save"))}</button>
+        </form>` : `<p class="muted">${esc(t("signInOrder"))}</p>
+          <button class="btn-y" onclick="go('account')">${esc(t("signIn"))}</button>`}
+    </div>
+    <button class="btn-o" onclick="go('account')">${esc(t("backAccount"))}</button>`;
+}
+async function saveLocationSettings(e){
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const data = {area: f.get("area").trim(), address: f.get("address").trim()};
+  try { await AUTH.saveProfile(S.user.uid, data); }
+  catch (err){ alert(err.message); return; }
+  S.profile = {...(S.profile || {}), ...data};
+  S.flash = t("setSaved");
+  render();
+}
+async function doSignIn(e){
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try { await AUTH.signIn(f.get("id").trim(), f.get("password")); toast(t("signedIn")); }
+  catch (err){ S.err = err.message; render(); }
+}
+async function doSignUp(e){
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    const email = (f.get("email") || "").trim(), phone = (f.get("phone") || "").trim();
+    if (!email && !phone) throw new Error("Enter an email address or a phone number.");
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
+    if (phone && normPhone(phone).length < 10) throw new Error("Enter a valid 10-digit phone number.");
+    await AUTH.signUp({name: f.get("name").trim(), email, phone, area: (f.get("area") || "").trim(),
+                       password: f.get("password"), location: pendingLoc});
+    pendingLoc = null;
+    toast(t("accCreated"));
+  } catch (err){ S.err = err.message; render(); }
+}
+async function doSignOut(){ await AUTH.signOut(); toast(t("signedOut")); }
+
+async function saveProfile(e){
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const data = {name: f.get("name").trim(), phone: f.get("phone").trim(), area: f.get("area").trim(), address: f.get("address").trim()};
+  try { await AUTH.saveProfile(S.user.uid, data); }
+  catch (err){ alert(err.message); return; }
+  S.profile = {...(S.profile || {}), ...data};
+  S.flash = t("profSaved");
+  render();
+}
+function useLocation(){
+  if (!navigator.geolocation) return toast(t("locUnsupported"));
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const location = {lat: pos.coords.latitude, lng: pos.coords.longitude};
+    try { await AUTH.saveProfile(S.user.uid, {location}); }
+    catch (err){ return alert(err.message); }
+    S.profile = {...(S.profile || {}), location};
+    S.flash = t("locSaved");
+    render();
+  }, () => toast(t("locDenied")), {timeout: 10000});
+}
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+async function loadCatalog(){
+  try {
+    const [cats, products, banners, pub] = await Promise.all([
+      DB.list("categories"), DB.list("products"),
+      DB.list("banners").then(b => b.filter(x => x.active !== false)),
+      DB.getConfig("public")
+    ]);
+    Object.assign(S, {cats, products, banners, pub});
+  } catch (e){ console.error(e); toast(t("loadErr")); }
+  const prices = S.products.map(p => p.price);
+  S.maxAll = prices.length ? Math.ceil(Math.max(...prices)) : 0;
+  S.max = S.maxAll;
+}
+
+async function onUser(u){
+  S.user = u;
+  S.profile = u ? await AUTH.profile(u.uid) : null;
+  for (let i = 0; u && !S.profile && i < 6; i++){
+    await new Promise(r => setTimeout(r, 700));
+    S.profile = await AUTH.profile(u.uid);
+    if (S.profile) render();
+  }
+  if (S.profile?.lang && S.profile.lang !== S.lang){ S.lang = S.profile.lang; localStorage.setItem("xk_lang", S.lang); }
+  S.orders = u ? (await DB.listWhere("orders", "uid", u.uid))
+                   .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))) : [];
+  render();
+}
+
+async function boot(){
+  applyLangDir();
+  if (!localStorage.getItem("xk_lang")){
+    buildLangPicker();
+    $("lang").classList.add("show");
+  }
+  await loadCatalog();
+  AUTH.onChange(onUser);
+  render();
+  setInterval(() => {
+    if (S.view === "home" && S.banners.length){ S.bi = (S.bi + 1) % S.banners.length; paintHero(); }
+  }, 5000);
+}
+
+/* ---- Accounts: email or phone, no OTP ---- */
+let pendingLoc = null;
+const normPhone = s => String(s || "").replace(/\D/g, "");
+const loginFor = (email, phone) => email ? email.trim() : normPhone(phone) + "@phone.xkart.app";
+
+function grabLoc(){
+  if (!navigator.geolocation) return toast(t("locUnsupported"));
+  navigator.geolocation.getCurrentPosition(pos => {
+    pendingLoc = {lat: pos.coords.latitude, lng: pos.coords.longitude};
+    const el = $("sLoc"); if (el) el.textContent = `${pendingLoc.lat.toFixed(4)}, ${pendingLoc.lng.toFixed(4)}`;
+  }, () => toast(t("locDenied")), {timeout: 10000});
+}
+
+AUTH.signUp = async function({name, email, phone, area, password, location}){
+  const login = loginFor(email, phone);
+  const profile = {name, email: email || "", phone: normPhone(phone), login, area: area || "", address: "",
+                   location: location || null, lang: S.lang, created: new Date().toISOString()};
+  if (FB){
+    const c = await fauth.createUserWithEmailAndPassword(login, password);
+    await fdb.collection("users").doc(c.user.uid).set(profile);
+    return;
+  }
+  const d = ldb();
+  if (d.users.some(u => u.login === login || (profile.phone && u.phone === profile.phone)))
+    throw new Error("An account with this email or phone already exists.");
+  const uid = "u" + Date.now();
+  d.users.push({id: uid, password, ...profile});
+  lsave(d);
+  localStorage.setItem("xk_session", JSON.stringify({uid, email: login}));
+  AUTH._notify();
+};
+
+AUTH.signIn = async function(identifier, password){
+  const login = identifier.includes("@") ? identifier.trim() : normPhone(identifier) + "@phone.xkart.app";
+  if (FB){ await fauth.signInWithEmailAndPassword(login, password); return; }
+  const u = ldb().users.find(x => x.login === login && x.password === password);
+  if (!u) throw new Error("Email / phone or password is incorrect.");
+  localStorage.setItem("xk_session", JSON.stringify({uid: u.id, email: login}));
+  AUTH._notify();
+};
+
+/* ---- Supabase backend ---- */
+const sb = (XK.SUPABASE_URL && XK.SUPABASE_KEY && window.supabase)
+  ? window.supabase.createClient(XK.SUPABASE_URL, XK.SUPABASE_KEY) : null;
+
+if (sb) {
+  const rowsOf = rs => (rs || []).map(r => ({...(r.data || {}), id: r.id}));
+  const check = error => { if (error) throw new Error(error.message); };
+
+  DB.list = async col => { const {data, error} = await sb.from(col).select("id,data"); check(error); return rowsOf(data); };
+  DB.listWhere = async (col, field, value) => { const {data, error} = await sb.from(col).select("id,data").eq(field, value); check(error); return rowsOf(data); };
+  DB.getConfig = async name => { const {data, error} = await sb.from("config").select("data").eq("id", name).maybeSingle(); check(error); return (data && data.data) || {}; };
+  DB.set = async (col, id, obj) => {
+    const {data: cur, error: e1} = await sb.from(col).select("data").eq("id", id).maybeSingle();
+    check(e1);
+    const merged = {...((cur && cur.data) || {}), ...obj};
+    if (cur) {
+      const {error} = await sb.from(col).update({data: merged}).eq("id", id);
+      check(error);
+      return;
+    }
+    const row = {id, data: merged};
+    if (col === "orders") row.uid = merged.uid || null;
+    const {error} = await sb.from(col).insert(row);
+    check(error);
+  };
+
+  AUTH.onChange = cb => sb.auth.onAuthStateChange((_event, session) =>
+    cb(session ? {uid: session.user.id, email: session.user.email} : null));
+  AUTH.signUp = async function({name, email, phone, area, password, location}){
+    const login = loginFor(email, phone);
+    const profile = {name, email: email || "", phone: normPhone(phone), login, area: area || "", address: "",
+                     location: location || null, lang: S.lang, created: new Date().toISOString()};
+    const {data, error} = await sb.auth.signUp({email: login, password});
+    if (error) throw new Error(error.message);
+    if (!data.user) throw new Error("Account not created. Please try again.");
+    await DB.set("users", data.user.id, profile);
+  };
+  AUTH.signIn = async function(identifier, password){
+    const login = identifier.includes("@") ? identifier.trim() : normPhone(identifier) + "@phone.xkart.app";
+    const {error} = await sb.auth.signInWithPassword({email: login, password});
+    if (error) throw new Error("Email / phone or password is incorrect.");
+  };
+  AUTH.signOut = async function(){ await sb.auth.signOut(); };
+  AUTH.profile = async function(uid){
+    const {data, error} = await sb.from("users").select("data").eq("id", uid).maybeSingle();
+    check(error);
+    return data ? {...(data.data || {}), id: uid} : null;
+  };
+  AUTH.saveProfile = (uid, data) => DB.set("users", uid, data);
+}
+
+/* ---- Checkout, stock, cancellation (Supabase) ---- */
+S.payMethod = "cod";
+S.proofPath = null;
+S.placing = false;
+
+if (sb) {
+  checkoutBox = function(){
+    if (!S.user) return `<p class="muted" style="margin-bottom:10px">${esc(t("signInOrder"))}</p>
+      <button class="btn-y wide" onclick="go('account')">${esc(t("signInCont"))}</button>`;
+    const p = S.profile || {};
+    if (!p.address) return `<p class="muted" style="margin-bottom:10px">${esc(t("addrNeeded"))}</p>
+      <button class="btn-y wide" onclick="go('account')">${esc(t("addAddr"))}</button>`;
+    const total = S.quote && !S.quote.error ? S.quote.total : Object.entries(cart).reduce((a, [id, q]) => a + (findP(id)?.price || 0) * q, 0);
+    const upi = S.payMethod === "upi";
+    return `<div class="addr"><b>${esc(t("deliverTo"))}</b><br>${esc(p.name || "")} · ${esc(p.phone || "")}<br>${esc(p.address)}</div>
+      <div class="pay-opts">
+        <label><input type="radio" name="pm" ${!upi ? "checked" : ""} onchange="setPay('cod')"> Cash on delivery</label>
+        <label><input type="radio" name="pm" ${upi ? "checked" : ""} onchange="setPay('upi')"> UPI</label>
+      </div>
+      ${upi ? `<div class="pay-box">
+          <b>Pay with UPI</b>
+          <img src="farmpay-qr.jpg" alt="UPI QR code">
+          <div class="amt">${money(total)}</div>
+          <div class="muted" style="margin-bottom:8px">Scan the code and pay. Then upload the payment screenshot.</div>
+          <input type="file" accept="image/*" onchange="onProof(this.files[0])">
+          <div class="muted" style="margin-top:6px">${S.proofPath ? "Screenshot uploaded." : "No screenshot uploaded yet."}</div>
+        </div>` : ""}
+      <button class="btn-y wide" onclick="placeOrder()" ${(upi && !S.proofPath) || S.placing ? "disabled" : ""}>${upi ? "I have paid, place order" : esc(t("placeOrder"))}</button>
+      <p class="muted" style="margin-top:10px">${esc(t("confirmTo"))} ${esc(p.email || "")}</p>`;
+  };
+
+  setPay = function(m){ S.payMethod = m; if (m === "cod") S.proofPath = null; render(); };
+
+  onProof = async function(file){
+    if (!file) return;
+    try {
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${S.user.uid}/${Date.now()}-${safe}`;
+      const {error} = await sb.storage.from("payment-proofs").upload(path, file, {upsert: false});
+      if (error) throw error;
+      S.proofPath = path;
+      toast("Screenshot uploaded");
+    } catch (e){ alert("Upload failed: " + e.message); }
+    render();
+  };
+
+  placeOrder = async function(){
+    const items = Object.entries(cart).map(([id, q]) => ({p: findP(id), q})).filter(x => x.p);
+    if (!items.length || !S.user || !S.profile?.address || S.placing) return;
+    const upi = S.payMethod === "upi";
+    if (upi && !S.proofPath) return alert("Please upload the payment screenshot first.");
+    S.placing = true; render();
+    const id = "XK" + Date.now().toString().slice(-8);
+    const order = {
+      id, uid: S.user.uid, status: "New", createdAt: new Date().toISOString(),
+      payment: upi ? {method: "UPI", status: "Screenshot uploaded", proof: S.proofPath}
+                   : {method: "Cash on delivery", status: "Pay on delivery"},
+      customer: {name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+                 address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
+      items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q})),
+      total: items.reduce((a, {p, q}) => a + p.price * q, 0)
+    };
+    const {error} = await sb.rpc("place_order", {p_order: order});
+    S.placing = false;
+    if (error){ alert(error.message); await refreshProducts(true); render(); return; }
+    cart = {}; saveCart();
+    S.payMethod = "cod"; S.proofPath = null;
+    S.orders = [order, ...S.orders];
+    await refreshProducts(true);
+    S.flash = `${t("orderPlaced")} (${id})`;
+    go("account");
+  };
+
+  cancelOrder = async function(id){
+    const {error} = await sb.rpc("cancel_order", {p_id: id});
+    if (error) return alert(error.message);
+    S.orders = (await DB.listWhere("orders", "uid", S.user.uid))
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    toast("Order cancelled");
+    await refreshProducts(true);
+    render();
+  };
+
+  refreshProducts = async function(force){
+    try {
+      const fresh = await DB.list("products");
+      const key = list => JSON.stringify(list.map(p => [p.id, p.stock, p.price, p.name]));
+      if (!force && key(fresh) === key(S.products)) return;
+      S.products = fresh;
+      const showing = ["home", "category", "product", "wish"].includes(S.view);
+      if (showing) render();
+    } catch (e) {}
+  };
+  setInterval(() => refreshProducts(false), 10000);
+}
+
+/* ---- Coupons, delivery, reviews, search, share, invoices, live status ---- */
+S.coupon = ""; S.quote = null; S.quoteKey = ""; S.reviews = []; S.reviewsFor = null;
+
+if (sb) {
+  /* Edit distance for typo-tolerant search */
+  const lev = (a, b) => {
+    const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+    let prev = Array.from({length: n + 1}, (_, j) => j);
+    for (let i = 1; i <= m; i++){
+      const cur = [i];
+      for (let j = 1; j <= n; j++)
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[n];
+  };
+  const matchQ = (p, q) => {
+    if (!q) return true;
+    const hay = `${p.name} ${p.category || ""} ${p.description || ""}`.toLowerCase();
+    const toks = hay.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return q.toLowerCase().split(/\s+/).filter(Boolean).every(w =>
+      hay.includes(w) || toks.some(t => lev(t, w) <= (w.length > 4 ? 2 : 1)));
+  };
+
+  listing = function(){
+    const cat = S.catId === "all" ? null : S.cats.find(c => c.id === S.catId);
+    let list = S.products.filter(p =>
+      (!cat || p.category === cat.id) && matchQ(p, S.q) &&
+      p.price <= S.max && (!S.inStock || p.stock !== 0));
+    if (S.sort === "low")    list.sort((a, b) => a.price - b.price);
+    if (S.sort === "high")   list.sort((a, b) => b.price - a.price);
+    if (S.sort === "rating") list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+    const title = S.q ? `${esc(t("resultsFor"))} "${esc(S.q)}"` : (cat ? esc(cat.name) : esc(t("allProducts")));
+    const opt = (v, label) => `<option value="${v}" ${S.sort === v ? "selected" : ""}>${esc(label)}</option>`;
+    return `<div class="listing">
+      <aside class="filters">
+        <h4>${esc(t("sortBy"))}</h4>
+        <select onchange="S.sort=this.value;render()">
+          ${opt("default", t("featured"))}${opt("rating", t("topRated"))}${opt("low", t("lowHigh"))}${opt("high", t("highLow"))}
+        </select>
+        <h4>${esc(t("maxPrice"))}: ${money(S.max)}</h4>
+        <input type="range" min="0" max="${S.maxAll}" value="${S.max}" onchange="S.max=+this.value;render()">
+        <label class="chk"><input type="checkbox" ${S.inStock ? "checked" : ""} onchange="S.inStock=this.checked;render()"> ${esc(t("inStockOnly"))}</label>
+      </aside>
+      <section>
+        <div class="ltitle"><h2>${title}</h2><span class="muted">${list.length} ${esc(list.length === 1 ? t("item") : t("items"))}</span></div>
+        <div class="grid">${list.map(card).join("") || empty(t("noMatch"))}</div>
+      </section>
+    </div>`;
+  };
+
+  /* Reviews */
+  const loadReviews = async pid => {
+    if (S.reviewsFor === pid) return;
+    S.reviewsFor = pid;
+    const {data} = await sb.from("reviews").select("id,data").eq("product_id", pid);
+    S.reviews = (data || []).map(r => ({...r.data, id: r.id}));
+    render();
+  };
+  const avgRating = p => {
+    const rs = S.reviews.filter(r => r.product_id === p.id).map(r => r.rating);
+    return rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
+  };
+  const baseProductPage = productPage;
+  productPage = function(){
+    const p = findP(S.pid);
+    if (!p) return baseProductPage();
+    loadReviews(p.id);
+    const mine = S.user && S.reviews.some(r => r.uid === S.user.uid && r.product_id === p.id);
+    const list = S.reviews.filter(r => r.product_id === p.id);
+    const avg = avgRating(p);
+    const extra = `
+      <div class="block pwrap" style="margin-top:16px;display:block">
+        <div class="row" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <h3>Reviews ${avg ? `· <span class="stars">${stars(avg)}</span> ${avg.toFixed(1)} (${list.length})` : ""}</h3>
+          <button class="btn-o" onclick="shareProduct('${esc(p.id)}')">Share</button>
+        </div>
+        ${list.map(r => `<div class="orow"><div><b>${esc(r.name || "Customer")}</b> <span class="stars">${stars(r.rating)}</span><div>${esc(r.comment || "")}</div></div></div>`).join("") || `<p class="muted">No reviews yet.</p>`}
+        ${S.user && !mine ? `<form onsubmit="submitReview(event,'${esc(p.id)}')" style="margin-top:12px">
+          <label>Your rating</label>
+          <select class="f" name="rating"><option value="5">5 - Excellent</option><option value="4">4 - Good</option><option value="3">3 - Okay</option><option value="2">2 - Poor</option><option value="1">1 - Bad</option></select>
+          <label>Your review</label><textarea class="f" name="comment" rows="2" required></textarea>
+          <button class="btn-y">Post review</button></form>` : ""}
+        ${mine ? `<p class="muted" style="margin-top:8px">Thank you, you have reviewed this product.</p>` : ""}
+      </div>`;
+    return baseProductPage() + extra;
+  };
+  submitReview = async function(e, pid){
+    e.preventDefault();
+    const f = e.target.elements;
+    const name = (S.profile && S.profile.name) || "Customer";
+    const {error} = await sb.from("reviews").insert({id: pid + "_" + S.user.uid, product_id: pid, uid: S.user.uid,
+      name, rating: parseInt(f.rating.value, 10), comment: f.comment.value.trim()});
+    if (error) return alert(error.message);
+    S.reviewsFor = null;
+    toast("Review posted");
+    render();
+  };
+
+  /* Share */
+  shareProduct = async function(id){
+    const p = findP(id); if (!p) return;
+    const url = location.href.split("#")[0];
+    const text = `${p.name} - ${money(p.price)}\n${url}`;
+    if (navigator.share){ try { await navigator.share({title: p.name, text, url}); return; } catch (e) {} }
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+  };
+
+  /* Wishlist: remember the price when saved, show a note when it drops */
+  const wishPrices = () => JSON.parse(localStorage.getItem("xk_wishp") || "{}");
+  toggleWish = function(id){
+    const p = findP(id);
+    if (!wish.includes(id) && p){ const wp = wishPrices(); wp[id] = p.price; localStorage.setItem("xk_wishp", JSON.stringify(wp)); }
+    wish = wish.includes(id) ? wish.filter(x => x !== id) : [...wish, id];
+    saveWish(); render();
+  };
+  wishPage = function(){
+    const list = S.products.filter(p => wish.includes(p.id));
+    const wp = wishPrices();
+    const drops = list.filter(p => wp[p.id] && p.price < wp[p.id])
+      .map(p => `<div class="flash">${esc(p.name)} is now ${money(p.price)} (was ${money(wp[p.id])})</div>`).join("");
+    return `<h2 class="ptitle">${esc(t("wishTitle"))} (${list.length})</h2>${drops}
+      <div class="grid">${list.map(card).join("") || empty(t("wishEmpty"))}</div>`;
+  };
+
+  /* Footer: WhatsApp group link (set by the owner in Settings) */
+  const baseFooter = footer;
+  footer = function(){
+    const g = S.pub.waGroup ? `<div class="container" style="text-align:center;padding:12px 0">
+      <a href="${esc(S.pub.waGroup)}" target="_blank" style="color:#FFC914;font-weight:700">Join our WhatsApp group for offers</a></div>` : "";
+    return g + baseFooter();
+  };
+
+  /* Cart with coupon and delivery */
+  const refreshQuote = async () => {
+    const items = Object.entries(cart).map(([id, q]) => ({id, qty: q}));
+    const key = JSON.stringify([items, S.coupon]);
+    if (!items.length){ S.quote = null; return; }
+    if (key === S.quoteKey) return;
+    S.quoteKey = key;
+    const {data, error} = await sb.rpc("quote", {p_items: items, p_coupon: S.coupon || null});
+    S.quote = error ? {error: error.message} : data;
+    render();
+  };
+  applyCoupon = function(){
+    S.coupon = ($("cpn").value || "").trim().toUpperCase();
+    S.quoteKey = "";
+    refreshQuote();
+  };
+  cartPage = function(){
+    const items = Object.entries(cart).map(([id, q]) => ({p: findP(id), q})).filter(x => x.p);
+    if (!items.length) return `<div class="empty"><h2>${esc(t("emptyCart"))}</h2><p style="margin:10px 0 16px">${esc(t("browse"))}</p>
+      <button class="btn-y" onclick="go('home')">${esc(t("continueShop"))}</button></div>`;
+    refreshQuote();
+    const qt = S.quote;
+    const count = items.reduce((a, x) => a + x.q, 0);
+    const sub = items.reduce((a, {p, q}) => a + p.price * q, 0);
+    const shown = qt && !qt.error ? qt : null;
+    return `<h2 class="ptitle">${esc(t("cartTitle"))} (${count})</h2>
+      <div class="cartwrap">
+        <section>
+          ${items.map(({p, q}) => `<div class="crow">
+            <img src="${esc(p.image)}" alt="${esc(p.name)}">
+            <div class="cmeta"><b>${esc(p.name)}</b><div class="muted">${money(p.price)}</div>
+              <div class="qty"><button onclick="chgCart('${esc(p.id)}',-1)">−</button><b>${q}</b><button onclick="chgCart('${esc(p.id)}',1)">+</button>
+                <button class="link" onclick="rmCart('${esc(p.id)}')">${esc(t("remove"))}</button></div>
+            </div>
+            <div class="lt">${money(p.price * q)}</div>
+          </div>`).join("")}
+        </section>
+        <aside class="summary">
+          <h3>${esc(t("summary"))}</h3>
+          <div class="coupon-row" style="display:flex;gap:6px;margin-bottom:8px">
+            <input class="f" id="cpn" value="${esc(S.coupon)}" placeholder="Coupon code" style="margin:0">
+            <button class="btn-o" onclick="applyCoupon()">Apply</button>
+          </div>
+          ${qt && qt.error ? `<p class="err">${esc(qt.error)}</p>` : ""}
+          <div class="srow"><span>Subtotal</span><span>${money(shown ? shown.subtotal : sub)}</span></div>
+          ${shown && shown.discount > 0 ? `<div class="srow"><span>Discount (${esc(shown.coupon)})</span><span>- ${money(shown.discount)}</span></div>` : ""}
+          <div class="srow"><span>Delivery</span><span>${shown ? (shown.delivery > 0 ? money(shown.delivery) : "Free") : "—"}</span></div>
+          <div class="srow tot"><span>${esc(t("total"))}</span><span>${money(shown ? shown.total : sub)}</span></div>
+          ${checkoutBox()}
+        </aside>
+      </div>`;
+  };
+
+  /* Order placement: server calculates the price; coupon is sent by code */
+  placeOrder = async function(){
+    const items = Object.entries(cart).map(([id, q]) => ({p: findP(id), q})).filter(x => x.p);
+    if (!items.length || !S.user || !S.profile?.address || S.placing) return;
+    const upi = S.payMethod === "upi";
+    if (upi && !S.proofPath) return alert("Please upload the payment screenshot first.");
+    if (S.quote && S.quote.error) return alert(S.quote.error);
+    S.placing = true; render();
+    const id = "XK" + Date.now().toString().slice(-8);
+    const order = {
+      id, uid: S.user.uid, createdAt: new Date().toISOString(), coupon: S.coupon || null,
+      payment: upi ? {method: "UPI", status: "Screenshot uploaded", proof: S.proofPath}
+                   : {method: "Cash on delivery", status: "Pay on delivery"},
+      customer: {name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+                 address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
+      items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q}))
+    };
+    const {error} = await sb.rpc("place_order", {p_order: order});
+    S.placing = false;
+    if (error){ alert(error.message); await refreshProducts(true); S.quoteKey = ""; render(); return; }
+    cart = {}; saveCart();
+    S.coupon = ""; S.quote = null; S.quoteKey = "";
+    S.payMethod = "cod"; S.proofPath = null;
+    await refreshProducts(true);
+    S.orders = await DB.listWhere("orders", "uid", S.user.uid);
+    S.flash = `${t("orderPlaced")} (${id})`;
+    go("account");
+  };
+
+  /* Invoice (downloads a printable HTML file) */
+  downloadInvoice = function(id){
+    const o = S.orders.find(x => x.id === id); if (!o) return;
+    const rows = (o.items || []).map(i => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${money(i.price)}</td><td>${money(i.price * i.qty)}</td></tr>`).join("");
+    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Invoice ${esc(o.id)}</title>
+      <style>body{font-family:Arial,sans-serif;padding:24px;color:#111}table{width:100%;border-collapse:collapse;margin-top:16px}
+      td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left}.r{text-align:right}h1{color:#1F2A44}</style></head><body>
+      <h1>${esc(storeName())} — Invoice</h1>
+      <p>Order: <b>${esc(o.id)}</b><br>Date: ${new Date(o.createdAt).toLocaleString()}<br>Payment: ${esc((o.payment || {}).method || "")}</p>
+      <p>Bill to: ${esc((o.customer || {}).name || "")}<br>${esc((o.customer || {}).address || "")}</p>
+      <table><tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr>${rows}</table>
+      <table style="width:50%;margin-left:auto">
+        <tr><td>Subtotal</td><td class="r">${money(o.subtotal ?? o.total)}</td></tr>
+        ${o.discount ? `<tr><td>Discount</td><td class="r">- ${money(o.discount)}</td></tr>` : ""}
+        <tr><td>Delivery</td><td class="r">${o.delivery ? money(o.delivery) : "Free"}</td></tr>
+        <tr><th>Total</th><th class="r">${money(o.total)}</th></tr></table>
+      <p>${esc(storeEmail())} · ${esc(storeAddress())}</p></body></html>`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([html], {type: "text/html"}));
+    a.download = `invoice-${o.id}.html`;
+    a.click();
+  };
+
+  /* Live order status: refresh the account page's orders every 30 seconds */
+  setInterval(async () => {
+    if (S.view !== "account" || !S.user) return;
+    const fresh = await DB.listWhere("orders", "uid", S.user.uid);
+    const key = x => JSON.stringify(x.map(o => [o.id, o.status]));
+    if (key(fresh) !== key(S.orders)){
+      S.orders = fresh.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      render();
+    }
+  }, 30000);
+}
+
+window.addEventListener("error", e => {
+  const b = $("errbox"); b.style.display = "block";
+  b.textContent = "Error: " + e.message + (e.lineno ? " (line " + e.lineno + ")" : "");
+});
+window.addEventListener("unhandledrejection", e => {
+  const b = $("errbox"); b.style.display = "block";
+  b.textContent = "Error: " + (e.reason?.message || e.reason);
+});
+
+boot().catch(e => {
+  const b = $("errbox"); b.style.display = "block"; b.textContent = "Error: " + e.message;
+});
+</script>
+</body>
+</html>
