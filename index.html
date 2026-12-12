@@ -1070,9 +1070,14 @@ if (sb) {
     const {data: cur, error: e1} = await sb.from(col).select("data").eq("id", id).maybeSingle();
     check(e1);
     const merged = {...((cur && cur.data) || {}), ...obj};
+    if (cur) {
+      const {error} = await sb.from(col).update({data: merged}).eq("id", id);
+      check(error);
+      return;
+    }
     const row = {id, data: merged};
     if (col === "orders") row.uid = merged.uid || null;
-    const {error} = await sb.from(col).upsert(row);
+    const {error} = await sb.from(col).insert(row);
     check(error);
   };
 
