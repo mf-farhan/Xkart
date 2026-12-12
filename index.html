@@ -207,6 +207,8 @@ footer a{color:#fff}
   .hero{padding:22px;min-height:170px}
   .acts{grid-template-columns:1fr}
 }
+.skiptranslate iframe,#goog-gt-tt,.goog-te-banner-frame{display:none!important}
+body{top:0!important}
 </style>
 </head>
 <body>
@@ -881,7 +883,7 @@ function accountPage(){
         ${S.orders.length ? S.orders.map(o => `<div class="orow">
             <div><b>${esc(o.id)}</b> <span class="tag">${esc(o.status)}</span>
               <div class="muted">${new Date(o.createdAt).toLocaleDateString()} · ${o.items.map(i => esc(i.name) + " × " + i.qty).join(", ")}</div></div>
-            <div style="text-align:end"><b>${money(o.total)}</b><div><button class="link" onclick="downloadInvoice('${esc(o.id)}')">Invoice</button></div>${["New","Confirmed"].includes(o.status) ? `<div><button class="link" onclick="cancelOrder('${esc(o.id)}')">Cancel order</button></div>` : ""}</div></div>`).join("") : `<p class="muted">${esc(t("noOrders"))}</p>`}
+            <div style="text-align:end"><b>${money(o.total)}</b>${o.status !== "Cancelled" ? `<div><button class="link" onclick="downloadInvoice('${esc(o.id)}')">Invoice</button></div>` : ""}${["New","Confirmed"].includes(o.status) ? `<div><button class="link" onclick="cancelOrder('${esc(o.id)}')">Cancel order</button></div>` : ""}</div></div>`).join("") : `<p class="muted">${esc(t("noOrders"))}</p>`}
       </div>
       <div class="panel">
         <h3>${esc(t("wishlist"))} (${wish.length})</h3>
@@ -1422,6 +1424,7 @@ if (sb) {
   /* Invoice (downloads a printable HTML file) */
   downloadInvoice = function(id){
     const o = S.orders.find(x => x.id === id); if (!o) return;
+    if (o.status === "Cancelled") return toast("Cancelled orders have no invoice");
     const rows = (o.items || []).map(i => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${money(i.price)}</td><td>${money(i.price * i.qty)}</td></tr>`).join("");
     const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Invoice ${esc(o.id)}</title>
       <style>body{font-family:Arial,sans-serif;padding:24px;color:#111}table{width:100%;border-collapse:collapse;margin-top:16px}
@@ -1453,6 +1456,91 @@ if (sb) {
     }
   }, 30000);
 }
+
+
+/* ---- Languages: searchable list of many languages ---- */
+const LANG_LIST = [
+  ["en","English","ltr"],["ml","മലയാളം","ltr"],["hi","हिन्दी","ltr"],["kn","ಕನ್ನಡ","ltr"],["ta","தமிழ்","ltr"],
+  ["te","తెలుగు","ltr"],["bn","বাংলা","ltr"],["mr","मराठी","ltr"],["gu","ગુજરાતી","ltr"],["pa","ਪੰਜਾਬੀ","ltr"],
+  ["or","ଓଡ଼ିଆ","ltr"],["as","অসমীয়া","ltr"],["ur","اردو","rtl"],["ne","नेपाली","ltr"],["si","සිංහල","ltr"],
+  ["ar","العربية","rtl"],["fa","فارسی","rtl"],["he","עברית","rtl"],["tr","Türkçe","ltr"],["id","Bahasa Indonesia","ltr"],
+  ["ms","Bahasa Melayu","ltr"],["th","ไทย","ltr"],["vi","Tiếng Việt","ltr"],["zh-CN","中文 (简体)","ltr"],
+  ["zh-TW","中文 (繁體)","ltr"],["ja","日本語","ltr"],["ko","한국어","ltr"],["fr","Français","ltr"],["de","Deutsch","ltr"],
+  ["es","Español","ltr"],["pt","Português","ltr"],["it","Italiano","ltr"],["nl","Nederlands","ltr"],["pl","Polski","ltr"],
+  ["ru","Русский","ltr"],["uk","Українська","ltr"],["sw","Kiswahili","ltr"],["am","አማርኛ","ltr"],["ha","Hausa","ltr"],
+  ["yo","Yorùbá","ltr"],["zu","isiZulu","ltr"],["af","Afrikaans","ltr"],["el","Ελληνικά","ltr"],["cs","Čeština","ltr"],
+  ["ro","Română","ltr"],["hu","Magyar","ltr"],["sv","Svenska","ltr"],["da","Dansk","ltr"],["fi","Suomi","ltr"],["no","Norsk","ltr"]
+];
+LANGS.splice(0, LANGS.length, ...LANG_LIST.map(([code, name, dir]) => ({code, name, dir})));
+const LANG_EN = {en:"English",ml:"Malayalam",hi:"Hindi",kn:"Kannada",ta:"Tamil",te:"Telugu",bn:"Bengali",mr:"Marathi",gu:"Gujarati",pa:"Punjabi",or:"Odia",as:"Assamese",ur:"Urdu",ne:"Nepali",si:"Sinhala",ar:"Arabic",fa:"Persian",he:"Hebrew",tr:"Turkish",id:"Indonesian",ms:"Malay",th:"Thai",vi:"Vietnamese","zh-CN":"Chinese Simplified","zh-TW":"Chinese Traditional",ja:"Japanese",ko:"Korean",fr:"French",de:"German",es:"Spanish",pt:"Portuguese",it:"Italian",nl:"Dutch",pl:"Polish",ru:"Russian",uk:"Ukrainian",sw:"Swahili",am:"Amharic",ha:"Hausa",yo:"Yoruba",zu:"Zulu",af:"Afrikaans",el:"Greek",cs:"Czech",ro:"Romanian",hu:"Hungarian",sv:"Swedish",da:"Danish",fi:"Finnish",no:"Norwegian"};
+const langMatches = (l, q) => !q || l.name.toLowerCase().includes(q) || l.code.toLowerCase().includes(q) || (LANG_EN[l.code] || "").toLowerCase().includes(q);
+const BUILTIN_LANGS = ["en", "ml", "hi", "kn", "ar"];   // these have full hand-made translations
+
+/* Google Translate handles the languages without hand-made text */
+let gtLoaded = false, gtTries = 0;
+function loadGT(){
+  if (gtLoaded) return; gtLoaded = true;
+  const d = document.createElement("div"); d.id = "google_translate_element"; d.style.display = "none";
+  document.body.appendChild(d);
+  window.gtInit = () => new google.translate.TranslateElement({pageLanguage: "en", autoDisplay: false}, "google_translate_element");
+  const sc = document.createElement("script");
+  sc.src = "https://translate.google.com/translate_a/element.js?cb=gtInit";
+  document.head.appendChild(sc);
+}
+function applyGT(code){
+  const combo = document.querySelector(".goog-te-combo");
+  if (!combo){ if (++gtTries < 30) setTimeout(() => applyGT(code), 500); return; }
+  if (combo.value === code) return;
+  combo.value = code; combo.dispatchEvent(new Event("change"));
+}
+const baseRenderLang = render;
+render = function(){
+  baseRenderLang();
+  if (S.lang && !BUILTIN_LANGS.includes(S.lang)){ loadGT(); applyGT(S.lang); }
+};
+
+let langQuery = "";
+function paintLangItems(){
+  const q = langQuery.toLowerCase();
+  const list = LANGS.filter(l => langMatches(l, q));
+  $("lgItems").innerHTML = list.map(l => `<button class="lopt ${l.code === S.pickLang ? "on" : ""}" onclick="S.pickLang='${l.code}';paintLangItems()">${esc(l.name)}</button>`).join("")
+    || `<p class="muted">No language found.</p>`;
+}
+buildLangPicker = function(){
+  if (!$("lgSearch")) $("lgList").innerHTML = `<input class="f" id="lgSearch" placeholder="Search language" oninput="langQuery=this.value;paintLangItems()">
+    <div id="lgItems" style="max-height:260px;overflow:auto"></div>`;
+  paintLangItems();
+};
+confirmLangPick = function(){
+  S.lang = S.pickLang;
+  localStorage.setItem("xk_lang", S.lang);
+  $("lang").classList.remove("show");
+  applyLangDir();
+  render();
+};
+setLanguage = async function(code){
+  if (!LANGS.some(l => l.code === code)) return;
+  S.lang = code;
+  localStorage.setItem("xk_lang", code);
+  applyLangDir();
+  if (S.user){
+    try { await AUTH.saveProfile(S.user.uid, {lang: code}); S.profile = {...(S.profile || {}), lang: code}; } catch (e) {}
+  }
+  S.flash = t("langSaved");
+  render();
+};
+setLanguageByName = function(v){
+  const x = (v || "").trim().toLowerCase();
+  const l = LANGS.find(z => z.name.toLowerCase() === x || z.code.toLowerCase() === x || (LANG_EN[z.code] || "").toLowerCase() === x);
+  if (l) setLanguage(l.code); else toast("Please choose a language from the list");
+};
+const baseSettingsPage = settingsPage;
+settingsPage = function(){
+  const cur = LANGS.find(l => l.code === S.lang) || LANGS[0];
+  return baseSettingsPage().replace(/<select class="f" onchange="setLanguage\(this\.value\)">[\s\S]*?<\/select>/,
+    `<input class="f" list="langlist" value="${esc(cur.name)}" placeholder="Type to search a language" onchange="setLanguageByName(this.value)">
+     <datalist id="langlist">${LANGS.map(l => `<option value="${esc(l.name)}">${esc(LANG_EN[l.code] || "")}</option>`).join("")}</datalist>`);
+};
 
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";

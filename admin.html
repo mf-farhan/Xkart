@@ -92,8 +92,7 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 <div id="app" style="display:none">
   <div class="top">
     <div class="logo"><b>X</b><span>kart admin</span></div>
-    <div><span id="mode" style="font-size:13px;color:#CBD5E1"></span>
-      <a href="#" onclick="doLogout();return false">Sign out</a></div>
+    <div></div>
   </div>
   <nav class="tabs" id="tabs"></nav>
   <main class="wrap">
@@ -215,7 +214,6 @@ function doLogout(){ sessionStorage.removeItem("xk_admin"); location.reload(); }
 function start(){
   $("login").style.display = "none";
   $("app").style.display = "block";
-  $("mode").textContent = sb ? "Connected: Supabase" : (FB ? "Connected: Firebase" : "Local mode: data stays in this browser");
   drawTabs();
   loadAll();
 }
@@ -255,7 +253,7 @@ function viewDash(){
       <div class="stat"><b>${D.users.length}</b><span>Customers</span></div>
       <div class="stat"><b>${money(value)}</b><span>Order value</span></div>
     </div>
-    ${FB ? "" : `<div class="note">Local mode: customers on other phones will not see these products or orders. Connect Firebase to share data.</div>`}
+    ${sb ? "" : `<div class="note">Local mode: customers on other phones will not see these products or orders. Connect Firebase to share data.</div>`}
     ${empty ? `<div class="card"><h3>Your store is empty</h3>
       <p class="muted" style="margin-bottom:10px">Load sample categories, banners and products to see the store working.</p>
       <button class="btn y" onclick="loadSample()">Load sample data</button></div>` : ""}
@@ -598,7 +596,7 @@ if (sb) {
   doLogout = async function(){ await sb.auth.signOut(); location.reload(); };
   $("apw").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
   sb.auth.getSession().then(({data}) => {
-    if (data.session){ start(); $("mode").textContent = "Connected: Supabase"; }
+    if (data.session){ start(); }
   });
 } else if (sessionStorage.getItem("xk_admin") === "1") start();
 
@@ -887,6 +885,14 @@ if (sb) {
     await loadAll();
   };
 }
+
+/* ===================== SETTINGS: LOG OUT ===================== */
+const baseSettingsLogout = viewSettings;
+viewSettings = function(){
+  return baseSettingsLogout() + `<div class="card"><h3>Account</h3>
+    <button class="btn d" onclick="doLogout()">Log out</button></div>`;
+};
+
 </script>
 </body>
 </html>
