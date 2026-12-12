@@ -559,6 +559,7 @@ async function saveOwner(ev){
 }
 
 /* ===================== BOOT ===================== */
+
 window.addEventListener("error", e => flash("Error: " + e.message, false));
 
 /* ---- Supabase backend for admin ---- */
@@ -600,6 +601,51 @@ if (sb) {
     if (data.session){ start(); $("mode").textContent = "Connected: Supabase"; }
   });
 } else if (sessionStorage.getItem("xk_admin") === "1") start();
+
+/* ---- Orders: cancel restores stock; view UPI payment screenshots ---- */
+if (sb) {
+  setStatus = async function(id, status){
+    try {
+      if (status === "Cancelled"){ const {error} = await sb.rpc("cancel_order", {p_id: id}); check(error); }
+      else await DB.set("orders", id, {status});
+    } catch (e){ return flash("Could not update: " + e.message, false); }
+    flash("Order status updated to " + status + ".", true);
+    await loadAll();
+  };
+
+  viewOrders = function(){
+    if (!D.orders.length) return `<div class="card"><p class="muted">No orders yet.</p></div>`;
+    return D.orders.map(o => {
+      const c = o.customer || {}, pay = o.payment || {};
+      const digits = String(c.phone || "").replace(/\D/g, "");
+      const wa = digits ? (digits.length === 10 ? "91" + digits : digits) : "";
+      const msg = encodeURIComponent(`Hello ${c.name || ""}, this is Xkart about your order ${o.id}.`);
+      return `<div class="order">
+        <div class="row"><div><b>${esc(o.id)}</b> <span class="tag">${esc(o.status)}</span>
+          <div class="muted">${new Date(o.createdAt).toLocaleString()} · Payment: ${esc(pay.method || "-")}, ${esc(pay.status || "-")}</div></div>
+          <b>${money(o.total)}</b></div>
+        <div style="margin:8px 0;font-size:14px">${esc(c.name || "")} · ${esc(c.phone || "")} ${c.email ? "· " + esc(c.email) : ""}<br>${esc(c.address || "")}
+          ${c.location ? `<br><a target="_blank" href="https://maps.google.com/?q=${c.location.lat},${c.location.lng}">Open location on map</a>` : ""}</div>
+        <div style="font-size:14px">${(o.items || []).map(i => `${esc(i.name)} × ${i.qty}`).join("<br>")}</div>
+        <div class="acts">
+          <select onchange="setStatus('${esc(o.id)}',this.value)">
+            ${STATUSES.map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}
+          </select>
+          ${pay.proof ? `<a class="btn o" data-proof="${esc(pay.proof)}" href="#" target="_blank">View payment screenshot</a>` : ""}
+          ${wa ? `<a class="btn o" target="_blank" href="https://wa.me/${wa}?text=${msg}">WhatsApp customer</a>` : ""}
+        </div></div>`;
+    }).join("");
+  };
+
+  const fillProofLinks = async function(){
+    for (const a of document.querySelectorAll("a[data-proof]")){
+      const {data, error} = await sb.storage.from("payment-proofs").createSignedUrl(a.dataset.proof, 3600);
+      if (!error && data) a.href = data.signedUrl; else a.textContent = "Screenshot unavailable";
+    }
+  };
+  const basePaint = paint;
+  paint = function(){ basePaint(); if (TAB === "orders") fillProofLinks(); };
+}
 </script>
 </body>
 </html>

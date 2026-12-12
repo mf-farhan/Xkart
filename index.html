@@ -32,6 +32,8 @@ h1,h2,h3,h4{color:var(--navy)}
 .pay-box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;text-align:center}
 .pay-box img{width:100%;max-width:240px;height:auto;border-radius:8px;display:block;margin:6px auto}
 .pay-box .amt{font-weight:800;color:var(--navy);font-size:18px}
+.pay-opts{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0;font-size:14px;font-weight:600}
+.pay-opts label{display:flex;align-items:center;gap:6px;cursor:pointer}
 .search{flex:1;display:flex;min-width:200px;max-width:640px}
 .search input{flex:1;min-width:0;border:0;padding:11px 14px;border-radius:6px 0 0 6px;font-size:15px;outline:none}
 .search button{background:var(--yellow);border:0;padding:0 18px;border-radius:0 6px 6px 0;font-weight:700;color:var(--navy)}
@@ -662,7 +664,7 @@ function card(p){
       <h3>${esc(p.name)}</h3>
       <div class="muted"><span class="stars">${stars(p.rating)}</span> ${p.rating ? Number(p.rating).toFixed(1) : ""}</div>
       <div class="prices"><b>${money(p.price)}</b>${p.mrp ? `<s>${money(p.mrp)}</s>` : ""}${off ? `<em>${off}%</em>` : ""}</div>
-      <div class="${out ? "bad" : "good"}">${esc(out ? t("outStock") : t("inStock"))}</div>
+      <div class="${out ? "bad" : "good"}">${esc(out ? t("outStock") : t("inStock"))}${p.stock != null && !out ? ` · ${p.stock} left` : ""}</div>
     </div>
     <button class="btn-y" ${out ? "disabled" : ""} onclick="addCart('${esc(p.id)}',1)">${esc(out ? t("unavailable") : t("addCart"))}</button>
   </article>`;
@@ -879,7 +881,7 @@ function accountPage(){
         ${S.orders.length ? S.orders.map(o => `<div class="orow">
             <div><b>${esc(o.id)}</b> <span class="tag">${esc(o.status)}</span>
               <div class="muted">${new Date(o.createdAt).toLocaleDateString()} · ${o.items.map(i => esc(i.name) + " × " + i.qty).join(", ")}</div></div>
-            <b>${money(o.total)}</b></div>`).join("") : `<p class="muted">${esc(t("noOrders"))}</p>`}
+            <div style="text-align:end"><b>${money(o.total)}</b>${["New","Confirmed"].includes(o.status) ? `<div><button class="link" onclick="cancelOrder('${esc(o.id)}')">Cancel order</button></div>` : ""}</div></div>`).join("") : `<p class="muted">${esc(t("noOrders"))}</p>`}
       </div>
       <div class="panel">
         <h3>${esc(t("wishlist"))} (${wish.length})</h3>
@@ -1104,6 +1106,102 @@ if (sb) {
     return data ? {...(data.data || {}), id: uid} : null;
   };
   AUTH.saveProfile = (uid, data) => DB.set("users", uid, data);
+}
+
+/* ---- Checkout, stock, cancellation (Supabase) ---- */
+S.payMethod = "cod";
+S.proofPath = null;
+S.placing = false;
+
+if (sb) {
+  checkoutBox = function(){
+    if (!S.user) return `<p class="muted" style="margin-bottom:10px">${esc(t("signInOrder"))}</p>
+      <button class="btn-y wide" onclick="go('account')">${esc(t("signInCont"))}</button>`;
+    const p = S.profile || {};
+    if (!p.address) return `<p class="muted" style="margin-bottom:10px">${esc(t("addrNeeded"))}</p>
+      <button class="btn-y wide" onclick="go('account')">${esc(t("addAddr"))}</button>`;
+    const total = Object.entries(cart).reduce((a, [id, q]) => a + (findP(id)?.price || 0) * q, 0);
+    const upi = S.payMethod === "upi";
+    return `<div class="addr"><b>${esc(t("deliverTo"))}</b><br>${esc(p.name || "")} · ${esc(p.phone || "")}<br>${esc(p.address)}</div>
+      <div class="pay-opts">
+        <label><input type="radio" name="pm" ${!upi ? "checked" : ""} onchange="setPay('cod')"> Cash on delivery</label>
+        <label><input type="radio" name="pm" ${upi ? "checked" : ""} onchange="setPay('upi')"> UPI</label>
+      </div>
+      ${upi ? `<div class="pay-box">
+          <b>Pay with UPI</b>
+          <img src="farmpay-qr.jpg" alt="UPI QR code">
+          <div class="amt">${money(total)}</div>
+          <div class="muted" style="margin-bottom:8px">Scan the code and pay. Then upload the payment screenshot.</div>
+          <input type="file" accept="image/*" onchange="onProof(this.files[0])">
+          <div class="muted" style="margin-top:6px">${S.proofPath ? "Screenshot uploaded." : "No screenshot uploaded yet."}</div>
+        </div>` : ""}
+      <button class="btn-y wide" onclick="placeOrder()" ${(upi && !S.proofPath) || S.placing ? "disabled" : ""}>${upi ? "I have paid, place order" : esc(t("placeOrder"))}</button>
+      <p class="muted" style="margin-top:10px">${esc(t("confirmTo"))} ${esc(p.email || "")}</p>`;
+  };
+
+  setPay = function(m){ S.payMethod = m; if (m === "cod") S.proofPath = null; render(); };
+
+  onProof = async function(file){
+    if (!file) return;
+    try {
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${S.user.uid}/${Date.now()}-${safe}`;
+      const {error} = await sb.storage.from("payment-proofs").upload(path, file, {upsert: false});
+      if (error) throw error;
+      S.proofPath = path;
+      toast("Screenshot uploaded");
+    } catch (e){ alert("Upload failed: " + e.message); }
+    render();
+  };
+
+  placeOrder = async function(){
+    const items = Object.entries(cart).map(([id, q]) => ({p: findP(id), q})).filter(x => x.p);
+    if (!items.length || !S.user || !S.profile?.address || S.placing) return;
+    const upi = S.payMethod === "upi";
+    if (upi && !S.proofPath) return alert("Please upload the payment screenshot first.");
+    S.placing = true; render();
+    const id = "XK" + Date.now().toString().slice(-8);
+    const order = {
+      id, uid: S.user.uid, status: "New", createdAt: new Date().toISOString(),
+      payment: upi ? {method: "UPI", status: "Screenshot uploaded", proof: S.proofPath}
+                   : {method: "Cash on delivery", status: "Pay on delivery"},
+      customer: {name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+                 address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
+      items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q})),
+      total: items.reduce((a, {p, q}) => a + p.price * q, 0)
+    };
+    const {error} = await sb.rpc("place_order", {p_order: order});
+    S.placing = false;
+    if (error){ alert(error.message); await refreshProducts(true); render(); return; }
+    cart = {}; saveCart();
+    S.payMethod = "cod"; S.proofPath = null;
+    S.orders = [order, ...S.orders];
+    await refreshProducts(true);
+    S.flash = `${t("orderPlaced")} (${id})`;
+    go("account");
+  };
+
+  cancelOrder = async function(id){
+    const {error} = await sb.rpc("cancel_order", {p_id: id});
+    if (error) return alert(error.message);
+    S.orders = (await DB.listWhere("orders", "uid", S.user.uid))
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    toast("Order cancelled");
+    await refreshProducts(true);
+    render();
+  };
+
+  refreshProducts = async function(force){
+    try {
+      const fresh = await DB.list("products");
+      const key = list => JSON.stringify(list.map(p => [p.id, p.stock, p.price, p.name]));
+      if (!force && key(fresh) === key(S.products)) return;
+      S.products = fresh;
+      const showing = ["home", "category", "product", "wish"].includes(S.view);
+      if (showing) render();
+    } catch (e) {}
+  };
+  setInterval(() => refreshProducts(false), 10000);
 }
 
 window.addEventListener("error", e => {
