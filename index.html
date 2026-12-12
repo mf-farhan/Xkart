@@ -1782,6 +1782,301 @@ useLocation = function(){
   {timeout: 15000, enableHighAccuracy: false});
 };
 
+
+/* ---- UPI: UTR (transaction id) + screenshot; Settings: change details, log out ---- */
+S.utr = "";
+const canPay = () => !S.placing && (S.payMethod !== "upi" || (!!S.proofPath && /^[0-9]{12}$/.test(S.utr || "")));
+const refreshPayBtn = () => { const b = $("payBtn"); if (b) b.disabled = !canPay(); };
+
+checkoutBox = function(){
+  if (!S.user) return `<p class="muted" style="margin-bottom:10px">${esc(t("signInOrder"))}</p>
+    <button class="btn-y wide" onclick="go('account')">${esc(t("signInCont"))}</button>`;
+  const p = S.profile || {};
+  if (!p.address) return `<p class="muted" style="margin-bottom:10px">${esc(t("addrNeeded"))}</p>
+    <button class="btn-y wide" onclick="go('settings')">${esc(t("addAddr"))}</button>`;
+  const total = S.quote && !S.quote.error ? S.quote.total
+    : Object.entries(cart).reduce((a, [id, q]) => a + (findP(id)?.price || 0) * q, 0);
+  const upi = S.payMethod === "upi";
+  return `<div class="addr"><b>${esc(t("deliverTo"))}</b><br>${esc(p.name || "")} · ${esc(p.phone || "")}<br>${esc(p.address)}</div>
+    <div class="pay-opts">
+      <label><input type="radio" name="pm" ${!upi ? "checked" : ""} onchange="setPay('cod')"> Cash on delivery</label>
+      <label><input type="radio" name="pm" ${upi ? "checked" : ""} onchange="setPay('upi')"> UPI</label>
+    </div>
+    ${upi ? `<div class="pay-box">
+        <b>Pay with UPI</b>
+        <img src="farmpay-qr.jpg" alt="UPI QR code">
+        <div class="amt">${money(total)}</div>
+        <div class="muted" style="margin-bottom:10px">1. Scan and pay the exact amount.<br>2. Enter the 12-digit UTR (transaction ID) shown in your payment app.<br>3. Upload a screenshot of the successful payment.</div>
+        <input class="f" id="utrIn" inputmode="numeric" maxlength="12" placeholder="12-digit UTR / transaction ID" value="${esc(S.utr || "")}"
+          oninput="S.utr=this.value.replace(/\\D/g,'').slice(0,12);this.value=S.utr;refreshPayBtn()">
+        <input type="file" accept="image/*" onchange="onProof(this.files[0])">
+        <div class="muted" style="margin-top:6px">${S.proofPath ? "Screenshot uploaded." : "No screenshot uploaded yet."}</div>
+      </div>` : ""}
+    <button id="payBtn" class="btn-y wide" onclick="placeOrder()" ${canPay() ? "" : "disabled"}>${upi ? "I have paid, place order" : esc(t("placeOrder"))}</button>
+    <p class="muted" style="margin-top:10px">${esc(t("confirmTo"))} ${esc(p.email || "")}</p>`;
+};
+setPay = function(m){ S.payMethod = m; if (m === "cod"){ S.proofPath = null; S.utr = ""; } render(); };
+
+placeOrder = async function(){
+  const items = Object.entries(cart).map(([id, q]) => ({p: findP(id), q})).filter(x => x.p);
+  if (!items.length || !S.user || !S.profile?.address || S.placing) return;
+  const upi = S.payMethod === "upi";
+  if (upi && (!S.proofPath || !/^[0-9]{12}$/.test(S.utr || ""))) return alert("Please enter the 12-digit UTR and upload the screenshot.");
+  if (S.quote && S.quote.error) return alert(S.quote.error);
+  S.placing = true; render();
+  const id = "XK" + Date.now().toString().slice(-8);
+  const order = {
+    id, uid: S.user.uid, createdAt: new Date().toISOString(), coupon: S.coupon || null,
+    payment: upi ? {method: "UPI", status: "Awaiting verification", proof: S.proofPath, utr: S.utr}
+                 : {method: "Cash on delivery", status: "Pay on delivery"},
+    customer: {name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+               address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
+    items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q}))
+  };
+  const {error} = await sb.rpc("place_order", {p_order: order});
+  S.placing = false;
+  if (error){ alert(error.message); await refreshProducts(true); S.quoteKey = ""; render(); return; }
+  cart = {}; saveCart();
+  S.coupon = ""; S.quote = null; S.quoteKey = "";
+  S.payMethod = "cod"; S.proofPath = null; S.utr = "";
+  await refreshProducts(true);
+  S.orders = await DB.listWhere("orders", "uid", S.user.uid);
+  S.flash = `${t("orderPlaced")} (${id})`;
+  go("account");
+};
+
+/* Settings: language, details (name, email, phone, area, address, password, location), log out */
+let detailsEdit = false;
+const detailsForm = () => {
+  const p = S.profile || {};
+  return `<form id="detForm" onsubmit="saveDetails(event)">
+    <label>${esc(t("fullName"))}</label><input class="f" name="name" value="${esc(p.name || "")}" required>
+    <label>${esc(t("email"))}</label><input class="f" name="email" type="email" value="${esc(p.email || "")}">
+    <label>${esc(t("phone"))}</label><input class="f" name="phone" type="tel" value="${esc(p.phone || "")}">
+    <label>${esc(t("area"))}</label><input class="f" name="area" value="${esc(p.area || "")}">
+    <label>${esc(t("address"))}</label><textarea class="f" name="address" rows="3">${esc(p.address || "")}</textarea>
+    <label>New password (leave empty to keep)</label><input class="f" name="password" type="password" minlength="6" autocomplete="new-password">
+    <button type="button" class="btn-o wide" onclick="useLocation()">${esc(t("useLoc"))}</button>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn-y" style="flex:1">${esc(t("save"))}</button>
+      <button type="button" class="btn-o" style="flex:1" onclick="S.detEdit=false;render()">Cancel</button>
+    </div></form>`;
+};
+settingsPage = function(){
+  if (!S.pickSettings) S.pickSettings = S.lang;
+  const flash = S.flash ? `<div class="flash">${esc(S.flash)}</div>` : "";
+  S.flash = "";
+  const p = S.profile || {};
+  const details = !S.user
+    ? `<p class="muted">Sign in to see your details.</p>`
+    : `${S.detEdit ? detailsForm() : `
+        <p><b>${esc(t("fullName"))}:</b> ${esc(p.name || "-")}</p>
+        <p><b>${esc(t("email"))}:</b> ${esc(p.email || "-")}</p>
+        <p><b>${esc(t("phone"))}:</b> ${esc(p.phone || "-")}</p>
+        <p><b>${esc(t("area"))}:</b> ${esc(p.area || "-")}</p>
+        <p style="line-height:1.6"><b>${esc(t("address"))}:</b> ${esc(p.address || "-")}</p>
+        <p class="muted">GPS: ${p.location ? `${Number(p.location.lat).toFixed(5)}, ${Number(p.location.lng).toFixed(5)}
+          · <a target="_blank" href="https://maps.google.com/?q=${p.location.lat},${p.location.lng}">Open map</a>` : "not set"}</p>
+        <button class="btn-o wide" onclick="S.detEdit=true;render()">Change details</button>`}`;
+  setTimeout(paintLangPick, 0);
+  return `<h2 class="ptitle">${esc(t("settingsTitle"))}</h2>${flash}
+    <div class="panel"><h3>${esc(t("language"))}</h3>
+      <input class="f" placeholder="Search language" value="${esc(langQuery2)}" oninput="langQuery2=this.value;paintLangPick()">
+      <div id="lgPick" style="max-height:300px;overflow:auto;border-radius:8px"></div>
+      <button class="btn-y wide" style="margin-top:10px" onclick="saveLanguage()">Save language</button>
+    </div>
+    <div class="panel"><h3>My details</h3>${details}</div>
+    ${S.user ? `<div class="panel"><button class="btn-o wide" style="border-color:var(--red);color:var(--red)" onclick="logoutFromSettings()">Log out</button></div>` : ""}
+    <button class="btn-o" onclick="go('account')">${esc(t("backAccount"))}</button>`;
+};
+logoutFromSettings = async function(){ await AUTH.signOut(); S.detEdit = false; toast(t("signedOut")); go("account"); };
+
+saveDetails = async function(e){
+  e.preventDefault();
+  const f = e.target.elements;
+  const data = {name: f.name.value.trim(), phone: f.phone.value.trim(), area: f.area.value.trim(), address: f.address.value.trim()};
+  const email = f.email.value.trim();
+  const pw = f.password.value;
+  try {
+    if (email && email !== (S.profile?.email || "")){
+      const {error} = await sb.auth.updateUser({email});
+      if (error) throw new Error(error.message);
+      data.email = email;
+    }
+    if (pw){
+      if (pw.length < 6) throw new Error("Password must be at least 6 characters.");
+      const {error} = await sb.auth.updateUser({password: pw});
+      if (error) throw new Error(error.message);
+    }
+    await AUTH.saveProfile(S.user.uid, data);
+  } catch (err){ return alert(err.message); }
+  S.profile = {...(S.profile || {}), ...data};
+  S.detEdit = false;
+  S.flash = data.email && data.email !== (S.profile.email || "") ? t("profSaved") : t("setSaved");
+  render();
+};
+useLocation = function(){
+  if (!navigator.geolocation) return toast(t("locUnsupported"));
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const location = {lat: pos.coords.latitude, lng: pos.coords.longitude};
+    const f = document.getElementById("detForm");
+    const data = f ? {name: f.elements.name.value.trim(), phone: f.elements.phone.value.trim(),
+                      area: f.elements.area.value.trim(), address: f.elements.address.value.trim(), location}
+                   : {location};
+    try { await AUTH.saveProfile(S.user.uid, data); }
+    catch (err){ return alert(err.message); }
+    S.profile = {...(S.profile || {}), ...data};
+    S.flash = t("locSaved");
+    render();
+  }, err => toast(err.code === 1
+      ? "Location is blocked. Allow location for this site in Chrome settings."
+      : "Could not read your location. Please try again."),
+  {timeout: 15000, enableHighAccuracy: false});
+};
+
+
+/* ---- Round 6: UPI transaction ID, account details, logout in Settings, faster loading ---- */
+S.utr = S.utr || "";
+const withTimeout = (promise, ms) => Promise.race([promise,
+  new Promise((_, rej) => setTimeout(() => rej(new Error("Timed out. Check your internet connection.")), ms))]);
+
+checkoutBox = function(){
+  if (!S.user) return `<p class="muted" style="margin-bottom:10px">${esc(t("signInOrder"))}</p>
+    <button class="btn-y wide" onclick="go('account')">${esc(t("signInCont"))}</button>`;
+  const p = S.profile || {};
+  if (!p.address) return `<p class="muted" style="margin-bottom:10px">${esc(t("addrNeeded"))}</p>
+    <button class="btn-y wide" onclick="go('account')">${esc(t("addAddr"))}</button>`;
+  const total = S.quote && !S.quote.error ? S.quote.total
+    : Object.entries(cart).reduce((a, [id, q]) => a + (findP(id)?.price || 0) * q, 0);
+  const upi = S.payMethod === "upi";
+  const utrOk = /^[0-9]{12}$/.test(S.utr || "");
+  return `<div class="addr"><b>${esc(t("deliverTo"))}</b><br>${esc(p.name || "")} · ${esc(p.phone || "")}<br>${esc(p.address)}</div>
+    <div class="pay-opts">
+      <label><input type="radio" name="pm" ${!upi ? "checked" : ""} onchange="setPay('cod')"> Cash on delivery</label>
+      <label><input type="radio" name="pm" ${upi ? "checked" : ""} onchange="setPay('upi')"> UPI</label>
+    </div>
+    ${upi ? `<div class="pay-box">
+        <b>Pay with UPI</b>
+        <img src="farmpay-qr.jpg" alt="UPI QR code">
+        <div class="amt">${money(total)}</div>
+        <div class="muted" style="text-align:start;line-height:1.7;margin:6px 0">
+          1. Scan the code and pay exactly ${money(total)}.<br>
+          2. Enter the 12-digit UPI transaction ID (UTR) from your payment app.<br>
+          3. Upload a screenshot that shows the amount, date and the UTR.</div>
+        <input class="f" inputmode="numeric" maxlength="12" placeholder="12-digit UPI transaction ID" value="${esc(S.utr || "")}"
+          oninput="S.utr=this.value.trim()" onchange="render()">
+        ${S.utr && !utrOk ? `<p class="err">The UTR must be exactly 12 digits.</p>` : ""}
+        <input type="file" accept="image/*" onchange="onProof(this.files[0])">
+        <div class="muted" style="margin-top:6px">${S.proofPath ? "Screenshot uploaded." : "No screenshot uploaded yet."}</div>
+      </div>` : ""}
+    <button class="btn-y wide" onclick="placeOrder()" ${(upi && (!S.proofPath || !utrOk)) || S.placing ? "disabled" : ""}>${upi ? "I have paid, place order" : esc(t("placeOrder"))}</button>
+    <p class="muted" style="margin-top:10px">${esc(t("confirmTo"))} ${esc(p.email || "")}</p>`;
+};
+
+placeOrder = async function(){
+  const items = Object.entries(cart).map(([id, q]) => ({p: findP(id), q})).filter(x => x.p);
+  if (!items.length || !S.user || !S.profile?.address || S.placing) return;
+  const upi = S.payMethod === "upi";
+  if (upi && !S.proofPath) return alert("Please upload the payment screenshot first.");
+  if (upi && !/^[0-9]{12}$/.test(S.utr || "")) return alert("Enter the 12-digit UPI transaction ID.");
+  if (S.quote && S.quote.error) return alert(S.quote.error);
+  S.placing = true; render();
+  const id = "XK" + Date.now().toString().slice(-8);
+  const order = {
+    id, uid: S.user.uid, createdAt: new Date().toISOString(), coupon: S.coupon || null,
+    payment: upi ? {method: "UPI", status: "Awaiting verification", proof: S.proofPath, utr: S.utr}
+                 : {method: "Cash on delivery", status: "Pay on delivery"},
+    customer: {name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+               address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
+    items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q}))
+  };
+  const {error} = await sb.rpc("place_order", {p_order: order});
+  S.placing = false;
+  if (error){ alert(error.message); await refreshProducts(true); S.quoteKey = ""; render(); return; }
+  cart = {}; saveCart();
+  S.coupon = ""; S.quote = null; S.quoteKey = "";
+  S.payMethod = "cod"; S.proofPath = null; S.utr = "";
+  await refreshProducts(true);
+  S.orders = await DB.listWhere("orders", "uid", S.user.uid);
+  S.flash = `${t("orderPlaced")} (${id})`;
+  go("account");
+};
+
+/* Settings page (one complete definition): language, account details (on request), location, logout */
+settingsPage = function(){
+  if (!S.pickSettings) S.pickSettings = S.lang;
+  const flash = S.flash ? `<div class="flash">${esc(S.flash)}</div>` : "";
+  S.flash = "";
+  const p = S.profile || {};
+  const details = !S.user ? "" : `<div class="panel"><h3>Account details</h3>
+    ${S.detEdit ? `<form onsubmit="saveDetails(event)">
+        <label>Full name</label><input class="f" name="name" value="${esc(p.name || "")}" required>
+        <label>Phone number</label><input class="f" name="phone" type="tel" value="${esc(p.phone || "")}">
+        <label>Contact email</label><input class="f" name="email" type="email" value="${esc(p.email || "")}">
+        <p class="muted" style="margin-bottom:10px">The email you sign in with cannot be changed here.</p>
+        <div style="display:flex;gap:8px">
+          <button class="btn-y" style="flex:1">${esc(t("save"))}</button>
+          <button type="button" class="btn-o" style="flex:1" onclick="S.detEdit=false;render()">Cancel</button>
+        </div></form>`
+      : `<p>${esc(p.name || "")}</p><p class="muted">${esc(p.phone || "")} · ${esc(p.email || "")}</p>
+         <button class="btn-o wide" onclick="S.detEdit=true;render()">Change details</button>`}
+  </div>`;
+  const loc = !S.user
+    ? `<p class="muted">Sign in to set your delivery location.</p>`
+    : S.locEdit
+      ? `<form id="locForm" onsubmit="saveLocation(event)">
+          <label>${esc(t("area"))}</label><input class="f" name="area" value="${esc(p.area || "")}">
+          <label>${esc(t("address"))}</label><textarea class="f" name="address" rows="3">${esc(p.address || "")}</textarea>
+          <button type="button" class="btn-o wide" onclick="useLocation()">${esc(t("useLoc"))}</button>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn-y" style="flex:1">${esc(t("save"))}</button>
+            <button type="button" class="btn-o" style="flex:1" onclick="S.locEdit=false;render()">Cancel</button>
+          </div></form>`
+      : `<p style="line-height:1.6">${esc(p.address || "No address saved yet.")}</p>
+         ${p.area ? `<p class="muted">Area: ${esc(p.area)}</p>` : ""}
+         <p class="muted">Current location: ${p.location
+            ? `${Number(p.location.lat).toFixed(5)}, ${Number(p.location.lng).toFixed(5)} · <a target="_blank" href="https://maps.google.com/?q=${p.location.lat},${p.location.lng}">Open map</a>`
+            : "not set"}</p>
+         <button class="btn-o wide" onclick="S.locEdit=true;render()">Change location</button>`;
+  setTimeout(paintLangPick, 0);
+  return `<h2 class="ptitle">${esc(t("settingsTitle"))}</h2>${flash}
+    <div class="panel"><h3>${esc(t("language"))}</h3>
+      <input class="f" placeholder="Search language" value="${esc(langQuery2)}" oninput="langQuery2=this.value;paintLangPick()">
+      <div id="lgPick" style="max-height:300px;overflow:auto;border-radius:8px"></div>
+      <button class="btn-y wide" style="margin-top:10px" onclick="saveLanguage()">Save language</button>
+    </div>
+    ${details}
+    <div class="panel"><h3>${esc(t("location"))}</h3>${loc}</div>
+    ${S.user ? `<div class="panel"><button class="btn-o wide" style="border-color:var(--red);color:var(--red)" onclick="doSignOut()">${esc(t("signOut"))}</button></div>` : ""}
+    <button class="btn-o" onclick="go('account')">${esc(t("backAccount"))}</button>`;
+};
+saveDetails = async function(e){
+  e.preventDefault();
+  const f = e.target.elements;
+  const data = {name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim()};
+  try { await AUTH.saveProfile(S.user.uid, data); }
+  catch (err){ return alert(err.message); }
+  S.profile = {...(S.profile || {}), ...data};
+  S.detEdit = false;
+  S.flash = "Details saved.";
+  render();
+};
+doSignOut = async function(){ await AUTH.signOut(); S.view = "account"; toast(t("signedOut")); render(); };
+
+/* Faster first screen: show the page at once, time out a slow catalog load */
+const baseLoadCatalog = loadCatalog;
+loadCatalog = async function(){
+  S.loading = true; render();
+  try { await withTimeout(baseLoadCatalog(), 20000); }
+  catch (e){ toast(e.message); }
+  S.loading = false; render();
+};
+const baseHome = home;
+home = function(){
+  if (S.loading && !S.products.length) return `<div class="empty" style="margin:20px 0">Loading products…</div>`;
+  return baseHome();
+};
+
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";
   b.textContent = "Error: " + e.message + (e.lineno ? " (line " + e.lineno + ")" : "");

@@ -956,6 +956,90 @@ downloadInvoice = function(id){
   a.click();
 };
 
+
+/* ---- Orders: show the UTR; payment is confirmed by the owner before shipping ---- */
+viewOrders = function(){
+  if (!D.orders.length) return `<div class="card"><p class="muted">No orders yet.</p></div>`;
+  return D.orders.map(o => {
+    const c = o.customer || {}, pay = o.payment || {};
+    const digits = String(c.phone || "").replace(/\D/g, "");
+    const wa = digits ? (digits.length === 10 ? "91" + digits : digits) : "";
+    const msg = encodeURIComponent(`Hello ${c.name || ""}, this is Xkart about your order ${o.id}.`);
+    const awaiting = pay.method === "UPI" && pay.status !== "Payment received";
+    return `<div class="order">
+      <div class="row"><div><b>${esc(o.id)}</b> <span class="tag">${esc(o.status)}</span>
+        <div class="muted">${new Date(o.createdAt).toLocaleString()} · ${esc(pay.method || "-")} · ${esc(pay.status || "-")}</div></div>
+        <b>${money(o.total)}</b></div>
+      ${pay.method === "UPI" ? `<div style="margin:8px 0;padding:8px 10px;border:1px solid var(--yellow);background:#FFF9DB;border-radius:8px;font-size:14px">
+        UTR: <b>${esc(pay.utr || "-")}</b><br><span class="muted">Check this UTR and the screenshot in your bank/UPI app before you ship.</span></div>` : ""}
+      <div style="margin:8px 0;font-size:14px">${esc(c.name || "")} · ${esc(c.phone || "")} ${c.email ? "· " + esc(c.email) : ""}<br>${esc(c.address || "")}
+        ${c.location ? `<br><a target="_blank" href="https://maps.google.com/?q=${c.location.lat},${c.location.lng}">Open location on map</a>` : ""}</div>
+      <div style="font-size:14px">${(o.items || []).map(i => `${esc(i.name)} × ${i.qty}`).join("<br>")}</div>
+      <div class="acts">
+        <select onchange="setStatus('${esc(o.id)}',this.value)">${STATUSES.map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select>
+        ${awaiting ? `<button class="btn y" onclick="markPaid('${esc(o.id)}')">I verified the payment</button>` : ""}
+        ${pay.proof ? `<a class="btn o" data-proof="${esc(pay.proof)}" href="#" target="_blank">View payment screenshot</a>` : ""}
+        <button class="btn o" onclick="downloadInvoice('${esc(o.id)}')">Invoice</button>
+        ${wa ? `<a class="btn o" target="_blank" href="https://wa.me/${wa}?text=${msg}">WhatsApp customer</a>` : ""}
+      </div></div>`;
+  }).join("");
+};
+
+
+/* ===================== Round 6: fast load, loading state, UTR ===================== */
+if (sb) {
+  const withTimeout = (promise, ms) => Promise.race([promise,
+    new Promise((_, rej) => setTimeout(() => rej(new Error("Timed out. Check your internet connection.")), ms))]);
+  const bydate = (a, b) => String(b.createdAt || b.created || "").localeCompare(String(a.createdAt || a.created || ""));
+  loadAll = async function(){
+    D.loading = true; paint();
+    try {
+      const [products, categories, banners, orders, users, pub, priv, reviews, coupons] = await withTimeout(Promise.all([
+        DB.list("products"), DB.list("categories"), DB.list("banners"), DB.list("orders"), DB.list("users"),
+        DB.getConfig("public"), DB.getConfig("private"),
+        sb.from("reviews").select("*").then(r => { check(r.error); return r.data || []; }),
+        DB.list("coupons")]), 20000);
+      Object.assign(D, {products, categories, banners, pub, priv, coupons,
+        reviews: reviews.sort(bydate), orders: orders.sort(bydate),
+        users: users.map(u => { const {password, ...rest} = u; return rest; })});
+    } catch (e){ flash("Could not load data: " + e.message, false); }
+    D.loading = false;
+    paint();
+  };
+  const basePaintAll = paint;
+  paint = function(){
+    if (D.loading && !D.products.length){ $("main").innerHTML = `<div class="card"><p class="muted">Loading data…</p></div>`; return; }
+    basePaintAll();
+  };
+  viewOrders = function(){
+    if (!D.orders.length) return `<div class="card"><p class="muted">No orders yet.</p></div>`;
+    return D.orders.map(o => {
+      const c = o.customer || {}, pay = o.payment || {};
+      const digits = String(c.phone || "").replace(/\D/g, "");
+      const wa = digits ? (digits.length === 10 ? "91" + digits : digits) : "";
+      const msg = encodeURIComponent(`Hello ${c.name || ""}, this is Xkart about your order ${o.id}.`);
+      const needsPaid = pay.method === "UPI" && pay.status !== "Payment received";
+      return `<div class="order">
+        <div class="row"><div><b>${esc(o.id)}</b> <span class="tag">${esc(o.status)}</span>
+          <div class="muted">${new Date(o.createdAt).toLocaleString()} · Payment: ${esc(pay.method || "-")}, ${esc(pay.status || "-")}</div>
+          ${pay.utr ? `<div style="margin-top:4px">UPI transaction ID (UTR): <b style="letter-spacing:1px">${esc(pay.utr)}</b></div>` : ""}</div>
+          <b>${money(o.total)}</b></div>
+        <div style="margin:8px 0;font-size:14px">${esc(c.name || "")} · ${esc(c.phone || "")} ${c.email ? "· " + esc(c.email) : ""}<br>${esc(c.address || "")}
+          ${c.location ? `<br><a target="_blank" href="https://maps.google.com/?q=${c.location.lat},${c.location.lng}">Open location on map</a>` : ""}</div>
+        <div style="font-size:14px">${(o.items || []).map(i => `${esc(i.name)} × ${i.qty}`).join("<br>")}</div>
+        <div class="acts">
+          <select onchange="setStatus('${esc(o.id)}',this.value)">
+            ${STATUSES.map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}
+          </select>
+          ${needsPaid ? `<button class="btn y" onclick="markPaid('${esc(o.id)}')">Payment received</button>` : ""}
+          ${pay.proof ? `<a class="btn o" data-proof="${esc(pay.proof)}" href="#" target="_blank">View payment screenshot</a>` : ""}
+          <button class="btn o" onclick="downloadInvoice('${esc(o.id)}')">Invoice</button>
+          ${wa ? `<a class="btn o" target="_blank" href="https://wa.me/${wa}?text=${msg}">WhatsApp customer</a>` : ""}
+        </div></div>`;
+    }).join("");
+  };
+}
+
 </script>
 </body>
 </html>
