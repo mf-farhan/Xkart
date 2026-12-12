@@ -1448,7 +1448,8 @@ if (sb) {
   /* Live order status: refresh the account page's orders every 30 seconds */
   setInterval(async () => {
     if (S.view !== "account" || !S.user) return;
-    const fresh = await DB.listWhere("orders", "uid", S.user.uid);
+    let fresh;
+    try { fresh = await DB.listWhere("orders", "uid", S.user.uid); } catch (e) { return; }
     const key = x => JSON.stringify(x.map(o => [o.id, o.status]));
     if (key(fresh) !== key(S.orders)){
       S.orders = fresh.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
@@ -1540,6 +1541,46 @@ settingsPage = function(){
   return baseSettingsPage().replace(/<select class="f" onchange="setLanguage\(this\.value\)">[\s\S]*?<\/select>/,
     `<input class="f" list="langlist" value="${esc(cur.name)}" placeholder="Type to search a language" onchange="setLanguageByName(this.value)">
      <datalist id="langlist">${LANGS.map(l => `<option value="${esc(l.name)}">${esc(LANG_EN[l.code] || "")}</option>`).join("")}</datalist>`);
+};
+
+
+/* ---- Account address: saved values stay until changed; location button works on the form ---- */
+const baseAccountPage = accountPage;
+accountPage = function(){
+  let html = baseAccountPage();
+  if (!S.user) return html;
+  html = html.replace('<button type="button" class="btn-o" onclick="useLocation()">',
+                      '<button type="button" class="btn-o wide" onclick="useLocation()">');
+  const p = S.profile || {};
+  const saved = `<div class="panel">
+    <h3>Saved delivery location</h3>
+    ${p.address ? `<p style="line-height:1.6">${esc(p.address)}</p>` : `<p class="muted">No address saved yet.</p>`}
+    ${p.area ? `<p class="muted">Area: ${esc(p.area)}</p>` : ""}
+    ${p.location ? `<p class="muted">GPS: ${Number(p.location.lat).toFixed(5)}, ${Number(p.location.lng).toFixed(5)}
+      · <a target="_blank" href="https://maps.google.com/?q=${p.location.lat},${p.location.lng}">Open map</a></p>`
+                 : `<p class="muted">No GPS location saved.</p>`}
+  </div>`;
+  return saved + html;
+};
+
+useLocation = function(){
+  if (!navigator.geolocation) return toast(t("locUnsupported"));
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const location = {lat: pos.coords.latitude, lng: pos.coords.longitude};
+    const f = document.querySelector('#app form[onsubmit*="saveProfile"]');
+    const data = f
+      ? {name: f.elements.name.value.trim(), phone: f.elements.phone.value.trim(),
+         area: f.elements.area.value.trim(), address: f.elements.address.value.trim(), location}
+      : {location};
+    try { await AUTH.saveProfile(S.user.uid, data); }
+    catch (err){ return alert(err.message); }
+    S.profile = {...(S.profile || {}), ...data};
+    S.flash = t("locSaved");
+    render();
+  }, err => toast(err.code === 1
+      ? "Location is blocked. Allow location for this site in Chrome settings."
+      : "Could not read your location. Please try again."),
+  {timeout: 15000, enableHighAccuracy: false});
 };
 
 window.addEventListener("error", e => {
