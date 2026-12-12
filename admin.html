@@ -650,7 +650,10 @@ if (sb) {
   loadAll = async function(){
     await baseLoadAll();
     try {
-      const [reviews, coupons] = await Promise.all([DB.list("reviews"), DB.list("coupons")]);
+      const [rv, coupons] = await Promise.all([
+        sb.from("reviews").select("*").then(r => { check(r.error); return r.data || []; }),
+        DB.list("coupons")]);
+      const reviews = rv;
       D.reviews = reviews.sort((a, b) => String(b.created).localeCompare(String(a.created)));
       D.coupons = coupons;
     } catch (e) { flash("Could not load reviews/coupons: " + e.message, false); }

@@ -1261,8 +1261,8 @@ if (sb) {
   const loadReviews = async pid => {
     if (S.reviewsFor === pid) return;
     S.reviewsFor = pid;
-    const {data} = await sb.from("reviews").select("id,data").eq("product_id", pid);
-    S.reviews = (data || []).map(r => ({...r.data, id: r.id}));
+    const {data} = await sb.from("reviews").select("*").eq("product_id", pid);
+    S.reviews = (data || []).map(r => ({...r}));
     render();
   };
   const avgRating = p => {
