@@ -1490,7 +1490,7 @@ function loadGT(){
 }
 function applyGT(code){
   const combo = document.querySelector(".goog-te-combo");
-  if (!combo){ if (++gtTries < 30) setTimeout(() => applyGT(code), 500); return; }
+  if (!combo){ if (code && ++gtTries < 30) setTimeout(() => applyGT(code), 500); return; }
   if (combo.value === code) return;
   combo.value = code; combo.dispatchEvent(new Event("change"));
 }
@@ -1498,6 +1498,7 @@ const baseRenderLang = render;
 render = function(){
   baseRenderLang();
   if (S.lang && !BUILTIN_LANGS.includes(S.lang)){ loadGT(); applyGT(S.lang); }
+  else if (gtLoaded) applyGT("");   // back to the built-in text: undo any machine translation
 };
 
 let langQuery = "";
@@ -1536,11 +1537,27 @@ setLanguageByName = function(v){
   if (l) setLanguage(l.code); else toast("Please choose a language from the list");
 };
 const baseSettingsPage = settingsPage;
+let langQuery2 = "";
+function paintLangPick(){
+  const q = langQuery2.toLowerCase();
+  const list = LANGS.filter(l => langMatches(l, q));
+  const box = document.getElementById("lgPick"); if (!box) return;
+  box.innerHTML = list.map(l => `<button class="lopt ${l.code === S.pickSettings ? "on" : ""}" style="margin:0;border-radius:0;border-width:0 0 1px 0"
+      onclick="S.pickSettings='${l.code}';paintLangPick()">${esc(l.name)}${LANG_EN[l.code] ? ` <span class="muted">· ${esc(LANG_EN[l.code])}</span>` : ""}</button>`).join("")
+    || `<p class="muted" style="padding:10px">No language found.</p>`;
+}
+saveLanguage = function(){ return setLanguage(S.pickSettings || S.lang); };
 settingsPage = function(){
-  const cur = LANGS.find(l => l.code === S.lang) || LANGS[0];
-  return baseSettingsPage().replace(/<select class="f" onchange="setLanguage\(this\.value\)">[\s\S]*?<\/select>/,
-    `<input class="f" list="langlist" value="${esc(cur.name)}" placeholder="Type to search a language" onchange="setLanguageByName(this.value)">
-     <datalist id="langlist">${LANGS.map(l => `<option value="${esc(l.name)}">${esc(LANG_EN[l.code] || "")}</option>`).join("")}</datalist>`);
+  if (!S.pickSettings) S.pickSettings = S.lang;
+  const panel = `<div class="panel">
+    <h3>${esc(t("language"))}</h3>
+    <input class="f" placeholder="Search language" oninput="langQuery2=this.value;paintLangPick()">
+    <div id="lgPick" style="max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px"></div>
+    <button class="btn-y wide" style="margin-top:10px" onclick="saveLanguage()">Save language</button>
+  </div>`;
+  const html = baseSettingsPage().replace(/<div class="panel">[\s\S]*?<\/div>/, panel);
+  setTimeout(paintLangPick, 0);
+  return html;
 };
 
 
