@@ -2,6 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1F2A44">
 <title>Xkart</title>
@@ -1497,8 +1498,7 @@ function applyGT(code){
 const baseRenderLang = render;
 render = function(){
   baseRenderLang();
-  if (S.lang && !BUILTIN_LANGS.includes(S.lang)){ loadGT(); applyGT(S.lang); }
-  else if (gtLoaded) applyGT("");   // back to the built-in text: undo any machine translation
+
 };
 
 let langQuery = "";
@@ -1589,6 +1589,188 @@ useLocation = function(){
       ? {name: f.elements.name.value.trim(), phone: f.elements.phone.value.trim(),
          area: f.elements.area.value.trim(), address: f.elements.address.value.trim(), location}
       : {location};
+    try { await AUTH.saveProfile(S.user.uid, data); }
+    catch (err){ return alert(err.message); }
+    S.profile = {...(S.profile || {}), ...data};
+    S.flash = t("locSaved");
+    render();
+  }, err => toast(err.code === 1
+      ? "Location is blocked. Allow location for this site in Chrome settings."
+      : "Could not read your location. Please try again."),
+  {timeout: 15000, enableHighAccuracy: false});
+};
+
+
+/* ---- Invoice (designed HTML file) ---- */
+function invoiceHtml(o, store){
+  const cancelled = o.status === "Cancelled";
+  const c = o.customer || {}, pay = o.payment || {};
+  const rows = (o.items || []).map((i, n) => `<tr class="${n % 2 ? "alt" : ""}"><td>${esc(i.name)}</td>
+    <td class="c">${i.qty}</td><td class="r">${money(i.price)}</td><td class="r">${money(i.price * i.qty)}</td></tr>`).join("");
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Invoice ${esc(o.id)}</title>
+  <style>
+    *{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;margin:0;color:#1C1C1C;background:#f4f4f1}
+    .sheet{position:relative;max-width:820px;margin:24px auto;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+    .band{background:#1F2A44;color:#fff;padding:24px 32px;display:flex;justify-content:space-between;align-items:center}
+    .logo{font-size:30px;font-weight:900;color:#FFC914;line-height:1} .logo span{font-size:20px;font-weight:800}
+    .title{font-size:22px;font-weight:800;letter-spacing:3px}
+    .pad{padding:26px 32px}
+    .meta{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+    .box{background:#F3F5F9;border-radius:8px;padding:14px 16px;min-width:240px;font-size:14px;line-height:1.7}
+    h4{margin:0 0 6px;color:#1F2A44;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th{background:#1F2A44;color:#fff;text-align:left;padding:10px;font-weight:700}
+    td{padding:10px;border-bottom:1px solid #E2E8F0} tr.alt td{background:#FAFAF7}
+    .c{text-align:center} .r{text-align:right}
+    .totals{margin-left:auto;width:300px;margin-top:16px;font-size:14px}
+    .totals div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #E2E8F0}
+    .grand{font-size:18px;font-weight:800;color:#1F2A44;border-bottom:3px solid #FFC914 !important;padding-top:10px}
+    .foot{margin-top:28px;padding-top:14px;border-top:1px solid #E2E8F0;font-size:12px;color:#64748B;text-align:center;line-height:1.7}
+    .stamp{position:absolute;top:150px;left:50%;transform:translateX(-50%) rotate(-18deg);font-size:64px;font-weight:900;
+      color:rgba(185,28,28,.4);border:6px solid rgba(185,28,28,.4);padding:6px 26px;border-radius:10px;letter-spacing:4px}
+    @media print{body{background:#fff}.sheet{box-shadow:none;margin:0}}
+  </style></head><body><div class="sheet">
+    ${cancelled ? `<div class="stamp">CANCELLED</div>` : ""}
+    <div class="band"><div class="logo">X<span>kart</span></div><div class="title">INVOICE</div></div>
+    <div class="pad">
+      <div class="meta">
+        <div class="box"><h4>Bill to</h4><b>${esc(c.name || "")}</b><br>${esc(c.phone || "")}<br>${esc(c.address || "")}</div>
+        <div class="box"><h4>Invoice details</h4>No: <b>${esc(o.id)}</b><br>Date: ${new Date(o.createdAt).toLocaleDateString()}<br>
+          Payment: ${esc(pay.method || "-")}<br>Status: <b>${esc(o.status)}</b></div>
+      </div>
+      <table><thead><tr><th>Item</th><th class="c">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="totals">
+        <div><span>Subtotal</span><span>${money(o.subtotal ?? o.total)}</span></div>
+        ${o.discount ? `<div><span>Discount${o.coupon ? " (" + esc(o.coupon) + ")" : ""}</span><span>- ${money(o.discount)}</span></div>` : ""}
+        <div><span>Delivery</span><span>${o.delivery ? money(o.delivery) : "Free"}</span></div>
+        <div class="grand"><span>Total</span><span>${money(o.total)}</span></div>
+      </div>
+      <div class="foot">${esc(store.name)} · ${esc(store.address)}<br>${esc(store.email)}<br>Thank you for shopping with us.</div>
+    </div>
+  </div></body></html>`;
+}
+function saveInvoice(o, store){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([invoiceHtml(o, store)], {type: "text/html"}));
+  a.download = `invoice-${o.id}.html`;
+  a.click();
+}
+downloadInvoice = function(id){
+  const o = S.orders.find(x => x.id === id); if (!o) return;
+  if (o.status === "Cancelled") return toast("Cancelled orders have no invoice");
+  saveInvoice(o, {name: storeName(), email: storeEmail(), address: storeAddress()});
+};
+
+
+/* ---- Final: 5 fully translated languages, search-only lists, simple account page, location in Settings ---- */
+LANGS.splice(0, LANGS.length, ...LANGS.filter(l => BUILTIN_LANGS.includes(l.code)));
+
+paintLangItems = function(){
+  const box = $("lgItems"); if (!box) return;
+  const q = langQuery.toLowerCase();
+  if (!q){ box.innerHTML = ""; return; }
+  box.innerHTML = LANGS.filter(l => langMatches(l, q)).map(l =>
+    `<button class="lopt ${l.code === S.pickLang ? "on" : ""}" onclick="S.pickLang='${l.code}';paintLangItems()">${esc(l.name)}</button>`).join("")
+    || `<p class="muted">No language found.</p>`;
+};
+paintLangPick = function(){
+  const box = $("lgPick"); if (!box) return;
+  const q = langQuery2.toLowerCase();
+  if (!q){ box.innerHTML = ""; return; }
+  box.innerHTML = LANGS.filter(l => langMatches(l, q)).map(l =>
+    `<button class="lopt ${l.code === S.pickSettings ? "on" : ""}" style="margin:0;border-radius:0;border-width:0 0 1px 0"
+      onclick="S.pickSettings='${l.code}';paintLangPick()">${esc(l.name)}${LANG_EN[l.code] ? ` <span class="muted">· ${esc(LANG_EN[l.code])}</span>` : ""}</button>`).join("")
+    || `<p class="muted" style="padding:10px">No language found.</p>`;
+};
+
+/* Account page: name, phone, email, orders and wishlist only */
+const ordersMarkup = () => S.orders.length ? S.orders.map(o => `<div class="orow">
+    <div><b>${esc(o.id)}</b> <span class="tag">${esc(o.status)}</span>
+      <div class="muted">${new Date(o.createdAt).toLocaleDateString()} · ${(o.items || []).map(i => esc(i.name) + " × " + i.qty).join(", ")}</div></div>
+    <div style="text-align:end"><b>${money(o.total)}</b>
+      ${o.status !== "Cancelled" ? `<div><button class="link" onclick="downloadInvoice('${esc(o.id)}')">Invoice</button></div>` : ""}
+      ${["New", "Confirmed"].includes(o.status) ? `<div><button class="link" onclick="cancelOrder('${esc(o.id)}')">Cancel order</button></div>` : ""}
+    </div></div>`).join("") : `<p class="muted">${esc(t("noOrders"))}</p>`;
+const accountBeforeFinal = accountPage;
+accountPage = function(){
+  if (!S.user) return accountBeforeFinal();
+  const flash = S.flash ? `<div class="flash">${esc(S.flash)}</div>` : "";
+  S.flash = "";
+  const p = S.profile || {};
+  const initial = (p.name || S.user.email || "U").charAt(0).toUpperCase();
+  return `<div class="acc">
+    <aside class="acard">
+      <div class="avatar">${esc(initial)}</div>
+      <h3>${esc(p.name || t("account"))}</h3>
+      <p class="muted">${esc(p.email || p.phone || "")}</p>
+      <button class="btn-o" onclick="go('settings')">${esc(t("settings"))}</button>
+      <button class="btn-o" onclick="doSignOut()">${esc(t("signOut"))}</button>
+    </aside>
+    <section>
+      ${flash}
+      <div class="panel"><h3>My details</h3>
+        <p><b>Name:</b> ${esc(p.name || "")}</p>
+        <p><b>Phone:</b> ${esc(p.phone || "-")}</p>
+        <p><b>Email:</b> ${esc(p.email || "-")}</p>
+      </div>
+      <div class="panel"><h3>${esc(t("myOrders"))}</h3>${ordersMarkup()}</div>
+      <div class="panel"><h3>${esc(t("wishlist"))} (${wish.length})</h3>
+        <button class="btn-o" onclick="go('wish')">${esc(t("openWish"))}</button></div>
+    </section>
+  </div>`;
+};
+
+/* Settings: language (search-only list), then location with Change button */
+settingsPage = function(){
+  if (!S.pickSettings) S.pickSettings = S.lang;
+  const flash = S.flash ? `<div class="flash">${esc(S.flash)}</div>` : "";
+  S.flash = "";
+  const p = S.profile || {};
+  const loc = !S.user
+    ? `<p class="muted">Sign in to set your delivery location.</p>`
+    : S.locEdit
+      ? `<form id="locForm" onsubmit="saveLocation(event)">
+          <label>${esc(t("area"))}</label><input class="f" name="area" value="${esc(p.area || "")}">
+          <label>${esc(t("address"))}</label><textarea class="f" name="address" rows="3">${esc(p.address || "")}</textarea>
+          <button type="button" class="btn-o wide" onclick="useLocation()">${esc(t("useLoc"))}</button>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn-y" style="flex:1">${esc(t("save"))}</button>
+            <button type="button" class="btn-o" style="flex:1" onclick="S.locEdit=false;render()">Cancel</button>
+          </div></form>`
+      : `<p style="line-height:1.6">${esc(p.address || "No address saved yet.")}</p>
+         ${p.area ? `<p class="muted">Area: ${esc(p.area)}</p>` : ""}
+         <p class="muted">Current location: ${p.location
+            ? `${Number(p.location.lat).toFixed(5)}, ${Number(p.location.lng).toFixed(5)} · <a target="_blank" href="https://maps.google.com/?q=${p.location.lat},${p.location.lng}">Open map</a>`
+            : "not set"}</p>
+         <button class="btn-o wide" onclick="S.locEdit=true;render()">Change location</button>`;
+  setTimeout(paintLangPick, 0);
+  return `<h2 class="ptitle">${esc(t("settingsTitle"))}</h2>${flash}
+    <div class="panel"><h3>${esc(t("language"))}</h3>
+      <input class="f" placeholder="Search language" value="${esc(langQuery2)}" oninput="langQuery2=this.value;paintLangPick()">
+      <div id="lgPick" style="max-height:300px;overflow:auto;border-radius:8px"></div>
+      <button class="btn-y wide" style="margin-top:10px" onclick="saveLanguage()">Save language</button>
+    </div>
+    <div class="panel"><h3>${esc(t("location"))}</h3>${loc}</div>
+    <button class="btn-o" onclick="go('account')">${esc(t("backAccount"))}</button>`;
+};
+saveLocation = async function(e){
+  e.preventDefault();
+  const f = e.target.elements;
+  const data = {area: f.area.value.trim(), address: f.address.value.trim()};
+  try { await AUTH.saveProfile(S.user.uid, data); }
+  catch (err){ return alert(err.message); }
+  S.profile = {...(S.profile || {}), ...data};
+  S.locEdit = false;
+  S.flash = t("setSaved");
+  render();
+};
+useLocation = function(){
+  if (!navigator.geolocation) return toast(t("locUnsupported"));
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const location = {lat: pos.coords.latitude, lng: pos.coords.longitude};
+    const f = document.getElementById("locForm");
+    const data = f ? {area: f.elements.area.value.trim(), address: f.elements.address.value.trim(), location} : {location};
     try { await AUTH.saveProfile(S.user.uid, data); }
     catch (err){ return alert(err.message); }
     S.profile = {...(S.profile || {}), ...data};

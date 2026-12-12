@@ -896,6 +896,66 @@ viewSettings = function(){
     <button class="btn d" onclick="doLogout()">Log out</button></div>`;
 };
 
+
+/* ---- Invoice (same design as the store; cancelled orders are stamped) ---- */
+function invoiceHtml(o, store){
+  const cancelled = o.status === "Cancelled";
+  const c = o.customer || {}, pay = o.payment || {};
+  const rows = (o.items || []).map((i, n) => `<tr class="${n % 2 ? "alt" : ""}"><td>${esc(i.name)}</td>
+    <td class="c">${i.qty}</td><td class="r">${money(i.price)}</td><td class="r">${money(i.price * i.qty)}</td></tr>`).join("");
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Invoice ${esc(o.id)}</title>
+  <style>
+    *{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;margin:0;color:#1C1C1C;background:#f4f4f1}
+    .sheet{position:relative;max-width:820px;margin:24px auto;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+    .band{background:#1F2A44;color:#fff;padding:24px 32px;display:flex;justify-content:space-between;align-items:center}
+    .logo{font-size:30px;font-weight:900;color:#FFC914;line-height:1} .logo span{font-size:20px;font-weight:800}
+    .title{font-size:22px;font-weight:800;letter-spacing:3px}
+    .pad{padding:26px 32px}
+    .meta{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+    .box{background:#F3F5F9;border-radius:8px;padding:14px 16px;min-width:240px;font-size:14px;line-height:1.7}
+    h4{margin:0 0 6px;color:#1F2A44;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th{background:#1F2A44;color:#fff;text-align:left;padding:10px;font-weight:700}
+    td{padding:10px;border-bottom:1px solid #E2E8F0} tr.alt td{background:#FAFAF7}
+    .c{text-align:center} .r{text-align:right}
+    .totals{margin-left:auto;width:300px;margin-top:16px;font-size:14px}
+    .totals div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #E2E8F0}
+    .grand{font-size:18px;font-weight:800;color:#1F2A44;border-bottom:3px solid #FFC914 !important;padding-top:10px}
+    .foot{margin-top:28px;padding-top:14px;border-top:1px solid #E2E8F0;font-size:12px;color:#64748B;text-align:center;line-height:1.7}
+    .stamp{position:absolute;top:150px;left:50%;transform:translateX(-50%) rotate(-18deg);font-size:64px;font-weight:900;
+      color:rgba(185,28,28,.4);border:6px solid rgba(185,28,28,.4);padding:6px 26px;border-radius:10px;letter-spacing:4px}
+    @media print{body{background:#fff}.sheet{box-shadow:none;margin:0}}
+  </style></head><body><div class="sheet">
+    ${cancelled ? `<div class="stamp">CANCELLED</div>` : ""}
+    <div class="band"><div class="logo">X<span>kart</span></div><div class="title">INVOICE</div></div>
+    <div class="pad">
+      <div class="meta">
+        <div class="box"><h4>Bill to</h4><b>${esc(c.name || "")}</b><br>${esc(c.phone || "")}<br>${esc(c.address || "")}</div>
+        <div class="box"><h4>Invoice details</h4>No: <b>${esc(o.id)}</b><br>Date: ${new Date(o.createdAt).toLocaleDateString()}<br>
+          Payment: ${esc(pay.method || "-")}<br>Status: <b>${esc(o.status)}</b></div>
+      </div>
+      <table><thead><tr><th>Item</th><th class="c">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="totals">
+        <div><span>Subtotal</span><span>${money(o.subtotal ?? o.total)}</span></div>
+        ${o.discount ? `<div><span>Discount${o.coupon ? " (" + esc(o.coupon) + ")" : ""}</span><span>- ${money(o.discount)}</span></div>` : ""}
+        <div><span>Delivery</span><span>${o.delivery ? money(o.delivery) : "Free"}</span></div>
+        <div class="grand"><span>Total</span><span>${money(o.total)}</span></div>
+      </div>
+      <div class="foot">${esc(store.name)} · ${esc(store.address)}<br>${esc(store.email)}</div>
+    </div>
+  </div></body></html>`;
+}
+downloadInvoice = function(id){
+  const o = D.orders.find(x => x.id === id); if (!o) return;
+  const pub = D.pub || {};
+  const store = {name: pub.name || XK.STORE.name, email: pub.email || XK.STORE.email, address: pub.address || XK.STORE.address};
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([invoiceHtml(o, store)], {type: "text/html"}));
+  a.download = `invoice-${o.id}.html`;
+  a.click();
+};
+
 </script>
 </body>
 </html>
