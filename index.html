@@ -220,6 +220,14 @@ body{top:0!important}
 .orow{min-width:0}
 img,video{max-width:100%}
 html,body{overflow-x:hidden}
+.adslider{margin:14px 0}
+.adtrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:12px}
+.adtrack::-webkit-scrollbar{display:none}
+.adslide{flex:0 0 100%;scroll-snap-align:start;min-width:0}
+.adslide .adbox{margin:0}
+.adslider .dots{justify-content:center;margin-top:8px}
+.adslider .dots i{background:#CBD5E1;width:9px;height:9px;cursor:pointer}
+.adslider .dots i.on{background:#1F2A44}
 </style>
 </head>
 <body>
@@ -2154,13 +2162,45 @@ loadCatalog = async function(){
   render();
 };
 const baseHomeAds = home;
+/* Ads: one slider after the hero (middle) and one at the end of the page; they slide by themselves and can be swiped */
+const adSlider = (list, key) => `<div class="adslider" data-n="${list.length}" data-i="0">
+  <div class="adtrack" data-key="${key}">${list.map(a => `<div class="adslide">${adHtml(a)}</div>`).join("")}</div>
+  ${list.length > 1 ? `<div class="dots">${list.map((_, i) => `<i data-i="${i}" class="${i === 0 ? "on" : ""}" onclick="adGo(this)"></i>`).join("")}</div>` : ""}
+</div>`;
+adGo = function(dot){
+  const sl = dot.closest(".adslider");
+  const i = +dot.dataset.i;
+  sl.dataset.i = i;
+  sl.querySelector(".adtrack").scrollTo({left: i * sl.querySelector(".adtrack").clientWidth, behavior: "smooth"});
+};
 home = function(){
   const h = baseHomeAds();
   const ads = S.ads || [];
-  const top = ads.filter(a => a.placement === "top").map(adHtml).join("");
-  const mid = ads.filter(a => a.placement !== "top").map(adHtml).join("");
-  return top + h.replace('<section class="hero" id="hero"></section>', '<section class="hero" id="hero"></section>' + mid);
+  const mid = ads.filter(a => a.placement !== "end");
+  const end = ads.filter(a => a.placement === "end");
+  let out = h;
+  if (mid.length) out = out.replace('<section class="hero" id="hero"></section>', '<section class="hero" id="hero"></section>' + adSlider(mid, "mid"));
+  if (end.length) out = out + adSlider(end, "end");
+  return out;
 };
+setInterval(() => {
+  document.querySelectorAll(".adslider").forEach(sl => {
+    const n = +sl.dataset.n; if (n < 2) return;
+    const track = sl.querySelector(".adtrack");
+    const i = ((+sl.dataset.i || 0) + 1) % n;
+    sl.dataset.i = i;
+    track.scrollTo({left: i * track.clientWidth, behavior: "smooth"});
+  });
+}, 4500);
+document.addEventListener("scroll", e => {
+  const track = e.target;
+  if (!track || !track.classList || !track.classList.contains("adtrack")) return;
+  const sl = track.closest(".adslider");
+  const i = Math.round(track.scrollLeft / track.clientWidth);
+  sl.dataset.i = i;
+  sl.querySelectorAll(".dots i").forEach((d, k) => d.classList.toggle("on", k === i));
+}, true);
+
 
 /* Visit tracking: one row per visit, time spent is updated every 30 seconds */
 const VISITOR_ID = localStorage.getItem("xk_vid") || (() => {

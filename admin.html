@@ -1245,12 +1245,13 @@ if (sb) {
         <div class="g2">
           <div><label>Name (for your reference)</label><input class="f" name="title"></div>
           <div><label>Show in</label><select class="f" name="placement">
-            <option value="top">Top of home page</option><option value="middle">Middle of home page</option></select></div>
+            <option value="middle">Middle of home page</option><option value="end">End of home page</option></select></div>
         </div>
         <label>Photo or video (up to 50 MB)</label><input class="f" type="file" name="file" accept="image/*,video/*">
         <label>Or paste a link to a photo or video</label><input class="f" name="url" placeholder="https://...">
         <label>When tapped, open this link (optional)</label><input class="f" name="link" placeholder="https://...">
         <button class="btn y" type="submit">Save advertisement</button>
+        <p id="adMsg" class="muted" style="margin-top:8px"></p>
       </form></div>
       <div class="card"><h3>Advertisements (${(D.ads || []).length})</h3>
         ${(D.ads || []).map(x => `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)">
@@ -1258,7 +1259,7 @@ if (sb) {
             ${x.type === "video"
               ? `<video src="${esc(x.url)}" muted style="width:110px;height:60px;object-fit:cover;border-radius:6px"></video>`
               : `<img src="${esc(x.url)}" alt="" style="width:110px;height:60px;object-fit:cover;border-radius:6px">`}
-            <div><b>${esc(x.title || "Advertisement")}</b><div class="muted">${x.placement === "top" ? "Top" : "Middle"} · ${esc(x.type)}</div></div>
+            <div><b>${esc(x.title || "Advertisement")}</b><div class="muted">${x.placement === "end" ? "End" : "Middle"} · ${esc(x.type)}</div></div>
           </div>
           <div><span class="tag ${x.active === false ? "off" : ""}">${x.active === false ? "Hidden" : "Live"}</span>
             <button class="btn o" onclick="toggleAd('${esc(x.id)}')">${x.active === false ? "Show" : "Hide"}</button>
@@ -1556,6 +1557,53 @@ if (sb) {
       </div>`;
   };
   refreshDashboard = async function(){ await loadAll(); flash("Dashboard refreshed.", true); };
+}
+
+
+/* ===================== Round 10: ads (middle / end, slides), upload messages, coupon table ===================== */
+if (sb) {
+  const reloadAds = async () => {
+    const {data, error} = await sb.from("ads").select("*"); check(error);
+    D.ads = (data || []).map(r => ({...(r.data || {}), id: r.id})).sort((x, y) => (x.order || 0) - (y.order || 0));
+  };
+  saveAd = async function(ev){
+    ev.preventDefault();
+    const f = ev.target.elements; const file = f.file.files[0];
+    const btn = ev.target.querySelector("button[type=submit]");
+    const say = (text, ok) => { const m = $("adMsg"); if (m){ m.textContent = text; m.style.color = ok ? "var(--green)" : "var(--red)"; } };
+    let url = f.url.value.trim(), type = "image";
+    if (file){
+      if (file.size > 50 * 1024 * 1024) return say("The file is larger than 50 MB.", false);
+      if (!/^(image|video)\//.test(file.type)) return say("Choose a photo or a video file.", false);
+    } else if (!url) return say("Choose a photo or video, or paste a link.", false);
+    btn.disabled = true;
+    say(file ? "Uploading… please wait. Videos take longer." : "Saving…", true);
+    try {
+      if (file){
+        const path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const {error} = await sb.storage.from("ads").upload(path, file, {upsert: false, contentType: file.type});
+        if (error) throw new Error(error.message);
+        url = sb.storage.from("ads").getPublicUrl(path).data.publicUrl;
+        type = file.type.startsWith("video") ? "video" : "image";
+      } else type = /\.(mp4|webm|mov)(\?|$)/i.test(url) ? "video" : "image";
+      await DB.set("ads", uid("ad"), {title: f.title.value.trim(), placement: f.placement.value, url, type,
+        link: f.link.value.trim(), active: true, order: (D.ads || []).length + 1});
+      await reloadAds();
+      paint();
+      say("Advertisement saved.", true);
+    } catch (e){ say("Could not save: " + e.message, false); btn.disabled = false; }
+  };
+
+  /* Tables scroll sideways inside the card so the Delete button is always reachable */
+  const basePaint10 = paint;
+  paint = function(){
+    basePaint10();
+    document.querySelectorAll("#main table").forEach(t => {
+      if (t.parentElement && t.parentElement.classList.contains("scroll")) return;
+      const w = document.createElement("div"); w.className = "scroll";
+      t.parentNode.insertBefore(w, t); w.appendChild(t);
+    });
+  };
 }
 
 </script>
