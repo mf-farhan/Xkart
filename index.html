@@ -215,6 +215,11 @@ body{top:0!important}
 .otabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;scrollbar-width:none}
 .otab{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--navy)}
 .otab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.acc>*,.grid>*,.panel,.card,.listing>*{min-width:0;max-width:100%}
+.otabs{overflow-x:auto;max-width:100%;scrollbar-width:none}
+.orow{min-width:0}
+img,video{max-width:100%}
+html,body{overflow-x:hidden}
 </style>
 </head>
 <body>
@@ -1067,7 +1072,7 @@ AUTH.signIn = async function(identifier, password){
 
 /* ---- Supabase backend ---- */
 const sb = (XK.SUPABASE_URL && XK.SUPABASE_KEY && window.supabase)
-  ? window.supabase.createClient(XK.SUPABASE_URL, XK.SUPABASE_KEY, {auth: {persistSession: true, autoRefreshToken: true}}) : null;
+  ? window.supabase.createClient(XK.SUPABASE_URL, XK.SUPABASE_KEY, {auth: {persistSession: true, autoRefreshToken: true, storageKey: "xkart-shop-auth"}}) : null;
 
 if (sb) {
   const rowsOf = rs => (rs || []).map(r => ({...(r.data || {}), id: r.id}));
@@ -2172,7 +2177,7 @@ const logVisit = async () => {
       phone: S.profile ? S.profile.phone || null : null, page: S.view, device: navigator.userAgent.slice(0, 160)});
   } catch (e) { VISIT_ID = null; }
 };
-const beat = () => { if (VISIT_ID && sb) sb.rpc("end_visit", {p_id: VISIT_ID, p_seconds: Math.round((Date.now() - VISIT_START) / 1000)}).catch(() => {}); };
+const beat = () => { if (VISIT_ID && sb) Promise.resolve(sb.rpc("end_visit", {p_id: VISIT_ID, p_seconds: Math.round((Date.now() - VISIT_START) / 1000)})).catch(() => {}); };
 setInterval(beat, 30000);
 window.addEventListener("pagehide", beat);
 setTimeout(logVisit, 2500);

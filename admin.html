@@ -74,6 +74,8 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .note{background:#FFF9DB;border:1px solid var(--yellow);border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:12px}
 
 @media (max-width:700px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.card,.stats>*,.order{min-width:0;max-width:100%}
+html,body{overflow-x:hidden}
 </style>
 </head>
 <body>
@@ -92,7 +94,7 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 <div id="app" style="display:none">
   <div class="top">
     <div class="logo"><b>X</b><span>kart admin</span></div>
-    <a href="index.html" onclick="sessionStorage.setItem('xk_from_admin','1')" style="color:#FFC914;font-weight:700;font-size:14px">Go to user page</a>
+    <span id="who" style="font-size:12px;color:#CBD5E1;margin-right:12px"></span><a href="index.html" onclick="sessionStorage.setItem('xk_from_admin','1')" style="color:#FFC914;font-weight:700;font-size:14px">Go to user page</a>
   </div>
   <nav class="tabs" id="tabs"></nav>
   <main class="wrap">
@@ -562,7 +564,7 @@ window.addEventListener("error", e => flash("Error: " + e.message, false));
 
 /* ---- Supabase backend for admin ---- */
 const sb = (XK.SUPABASE_URL && XK.SUPABASE_KEY && window.supabase)
-  ? window.supabase.createClient(XK.SUPABASE_URL, XK.SUPABASE_KEY, {auth: {persistSession: true, autoRefreshToken: true}}) : null;
+  ? window.supabase.createClient(XK.SUPABASE_URL, XK.SUPABASE_KEY, {auth: {persistSession: true, autoRefreshToken: true, storageKey: "xkart-admin-auth"}}) : null;
 const rowsOf = rs => (rs || []).map(r => ({...(r.data || {}), id: r.id}));
 const check = error => { if (error) throw new Error(error.message); };
 
@@ -1486,6 +1488,75 @@ importCsv = async function(file){
     return flash("This file is not a text CSV file. In Excel, use File → Save as → CSV (Comma delimited).", false);
   return importCsvBeforeCheck(file);
 };
+
+
+/* ===================== Round 9: owner check, one dashboard, storefront fixes ===================== */
+if (sb) {
+  const OWNER_EMAIL = "zovark62@gmail.com";
+  /* Only the owner account may use the admin. Anyone else is signed out at once with a clear message. */
+  start = async function(){
+    const {data} = await sb.auth.getSession();
+    const email = data.session ? data.session.user.email : "";
+    if (!data.session || email.toLowerCase() !== OWNER_EMAIL){
+      if (data.session) await sb.auth.signOut();
+      $("login").style.display = "block";
+      $("lerr").textContent = `Log in with the owner account ${OWNER_EMAIL}. You are not the owner.`;
+      return;
+    }
+    $("who").textContent = "Signed in: " + email;
+    $("login").style.display = "none";
+    $("app").style.display = "block";
+    drawTabs();
+    loadAll();
+  };
+  doLogin = async function(){
+    const email = $("aemail").value.trim();
+    const {error} = await sb.auth.signInWithPassword({email, password: $("apw").value});
+    if (error){ $("lerr").textContent = "Email or password is incorrect."; return; }
+    start();
+  };
+
+  /* One dashboard, one refresh button */
+  viewDash = function(){
+    const value = D.orders.filter(o => o.status !== "Cancelled").reduce((n, o) => n + (o.total || 0), 0);
+    const isEmpty = !D.products.length && !D.categories.length;
+    const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d; });
+    const sums = days.map(d => D.orders.filter(o => o.status !== "Cancelled" && new Date(o.createdAt).toDateString() === d.toDateString())
+      .reduce((n, o) => n + (o.total || 0), 0));
+    const max = Math.max(1, ...sums);
+    const low = D.products.filter(p => p.stock != null && p.stock <= 5);
+    return `
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div><b style="font-size:17px">Dashboard</b><div class="muted">Last updated ${new Date().toLocaleTimeString()}</div></div>
+        <button class="btn y" onclick="refreshDashboard()" ${D.loading ? "disabled" : ""}>${D.loading ? "Refreshing…" : "⟳ Refresh"}</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>${D.products.length}</b><span>Products</span></div>
+        <div class="stat"><b>${D.orders.length}</b><span>Orders (${D.orders.filter(o => o.status === "New").length} new)</span></div>
+        <div class="stat"><b>${D.users.length}</b><span>Customers</span></div>
+        <div class="stat"><b>${money(value)}</b><span>Order value</span></div>
+      </div>
+      ${isEmpty ? `<div class="card"><h3>Your store is empty</h3>
+        <p class="muted" style="margin-bottom:10px">Load sample categories, banners and products to see the store working.</p>
+        <button class="btn y" onclick="loadSample()">Load sample data</button></div>` : ""}
+      <div class="card"><h3>Recent orders</h3>
+        ${D.orders.slice(0, 5).map(o => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)">
+          <span><b>${esc(o.id)}</b> · ${esc((o.customer || {}).name || "")}</span>
+          <span>${money(o.total)} <span class="tag">${esc(o.status)}</span></span></div>`).join("") || `<p class="muted">No orders yet.</p>`}
+      </div>
+      <div class="card"><h3>Sales, last 7 days</h3>
+        <div style="display:flex;align-items:flex-end;gap:8px;height:140px">
+          ${sums.map((v, i) => `<div style="flex:1;text-align:center;font-size:11px">
+            <div style="background:var(--yellow);border:1px solid var(--yellow2);height:${Math.max(4, v / max * 110)}px;border-radius:4px 4px 0 0"></div>
+            ${days[i].getDate()}/${days[i].getMonth() + 1}<br>${money(v)}</div>`).join("")}
+        </div></div>
+      <div class="card"><h3>Low stock (5 or fewer)</h3>
+        ${low.map(p => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(p.name)}</span><span class="out">${p.stock} left</span></div>`).join("")
+          || `<p class="muted">All products have enough stock.</p>`}
+      </div>`;
+  };
+  refreshDashboard = async function(){ await loadAll(); flash("Dashboard refreshed.", true); };
+}
 
 </script>
 </body>
