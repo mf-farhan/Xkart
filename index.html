@@ -210,6 +210,8 @@ footer a{color:#fff}
 }
 .skiptranslate iframe,#goog-gt-tt,.goog-te-banner-frame{display:none!important}
 body{top:0!important}
+.adbox{display:block;width:100%;aspect-ratio:21/7;border-radius:12px;overflow:hidden;margin:14px 0 0;background:#E2E8F0}
+@media (max-width:640px){.adbox{aspect-ratio:16/7;border-radius:10px}}
 </style>
 </head>
 <body>
@@ -2076,6 +2078,101 @@ home = function(){
   if (S.loading && !S.products.length) return `<div class="empty" style="margin:20px 0">Loading products…</div>`;
   return baseHome();
 };
+
+
+/* ===================== Round 7: ads, back-to-admin, change location at checkout, instant catalogue ===================== */
+S.ads = S.ads || [];
+const baseHeader7 = header;
+header = function(){
+  const back = sessionStorage.getItem("xk_from_admin")
+    ? `<div style="background:#FFC914;text-align:center;padding:6px"><a href="admin.html" onclick="sessionStorage.removeItem('xk_from_admin')" style="font-weight:700;color:#1F2A44">← Back to admin page</a></div>` : "";
+  return back + baseHeader7();
+};
+const cbBase7 = checkoutBox;
+checkoutBox = function(){
+  const h = cbBase7();
+  return h.replace('<div class="pay-opts">',
+    '<button class="link" onclick="go(\'settings\')" style="margin:0 0 8px;padding:0">Change delivery location</button><div class="pay-opts">');
+};
+const adsBlock = () => S.ads && S.ads.length ? `<section class="block">
+    <h2>Offers</h2>
+    <div class="hscroll">${S.ads.map(a => a.type === "video"
+      ? `<video class="ad" src="${esc(a.url)}" autoplay muted loop playsinline></video>`
+      : `<a href="${esc(a.link || "#")}" target="_blank"><img class="ad" src="${esc(a.url)}" alt="${esc(a.title)}"></a>`).join("")}</div>
+  </section>` : "";
+const baseHome7 = home;
+
+const adsCss = document.createElement("style");
+adsCss.textContent = ".ad{flex:0 0 260px;width:260px;height:150px;object-fit:cover;border-radius:10px;background:#000}";
+document.head.appendChild(adsCss);
+
+/* Show the last catalogue at once, then refresh it from the database */
+const lcBase7 = loadCatalog;
+loadCatalog = async function(){
+  try {
+    const c = JSON.parse(localStorage.getItem("xk_catalog") || "null");
+    if (c && !S.products.length){
+      Object.assign(S, c);
+      const prices = S.products.map(p => p.price);
+      S.maxAll = prices.length ? Math.ceil(Math.max(...prices)) : 0;
+      S.max = S.maxAll;
+      render();
+    }
+  } catch (e) {}
+  await lcBase7();
+  try {
+    S.ads = (await DB.list("ads")).filter(a => a.active !== false);
+  } catch (e) { S.ads = S.ads || []; }
+  localStorage.setItem("xk_catalog", JSON.stringify({cats: S.cats, products: S.products, banners: S.banners, pub: S.pub, ads: S.ads}));
+  render();
+};
+
+
+/* ===================== Round 7: back to admin, change address, ads, visit tracking ===================== */
+if (document.referrer.includes("admin.html")) sessionStorage.setItem("xk_from_admin", "1");
+/* Ads: photos and videos, top or middle of the home page */
+const adHtml = a => {
+  const media = a.type === "video"
+    ? `<video src="${esc(a.url)}" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:cover"></video>`
+    : `<img src="${esc(a.url)}" alt="${esc(a.title || "")}" loading="lazy" style="width:100%;height:100%;object-fit:cover">`;
+  return a.link ? `<a class="adbox" href="${esc(a.link)}" target="_blank" rel="noopener">${media}</a>` : `<div class="adbox">${media}</div>`;
+};
+const baseLoadCatalogAds = loadCatalog;
+loadCatalog = async function(){
+  await baseLoadCatalogAds();
+  try {
+    S.ads = (await DB.list("ads")).filter(a => a.active !== false).sort((a, b) => (a.order || 0) - (b.order || 0));
+  } catch (e) { S.ads = []; }
+  render();
+};
+const baseHomeAds = home;
+home = function(){
+  const h = baseHomeAds();
+  const ads = S.ads || [];
+  const top = ads.filter(a => a.placement === "top").map(adHtml).join("");
+  const mid = ads.filter(a => a.placement !== "top").map(adHtml).join("");
+  return top + h.replace('<section class="hero" id="hero"></section>', '<section class="hero" id="hero"></section>' + mid);
+};
+
+/* Visit tracking: one row per visit, time spent is updated every 30 seconds */
+const VISITOR_ID = localStorage.getItem("xk_vid") || (() => {
+  const v = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2));
+  localStorage.setItem("xk_vid", v); return v; })();
+let VISIT_ID = null; const VISIT_START = Date.now();
+const newId = () => crypto.randomUUID ? crypto.randomUUID() : (Date.now() + "-" + Math.random().toString(36).slice(2));
+const logVisit = async () => {
+  if (!sb || VISIT_ID) return;
+  VISIT_ID = newId();
+  try {
+    await sb.from("visits").insert({id: VISIT_ID, visitor: VISITOR_ID, uid: S.user ? S.user.uid : null,
+      name: S.profile ? S.profile.name || null : null, email: S.profile ? S.profile.email || null : null,
+      phone: S.profile ? S.profile.phone || null : null, page: S.view, device: navigator.userAgent.slice(0, 160)});
+  } catch (e) { VISIT_ID = null; }
+};
+const beat = () => { if (VISIT_ID && sb) sb.rpc("end_visit", {p_id: VISIT_ID, p_seconds: Math.round((Date.now() - VISIT_START) / 1000)}).catch(() => {}); };
+setInterval(beat, 30000);
+window.addEventListener("pagehide", beat);
+setTimeout(logVisit, 2500);
 
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";

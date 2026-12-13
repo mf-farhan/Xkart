@@ -92,7 +92,7 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 <div id="app" style="display:none">
   <div class="top">
     <div class="logo"><b>X</b><span>kart admin</span></div>
-    <a href="index.html" style="color:#FFC914;font-weight:700;font-size:14px">Go to user page</a>
+    <a href="index.html" onclick="sessionStorage.setItem('xk_from_admin','1')" style="color:#FFC914;font-weight:700;font-size:14px">Go to user page</a>
   </div>
   <nav class="tabs" id="tabs"></nav>
   <main class="wrap">
@@ -1037,6 +1037,379 @@ if (sb) {
           ${wa ? `<a class="btn o" target="_blank" href="https://wa.me/${wa}?text=${msg}">WhatsApp customer</a>` : ""}
         </div></div>`;
     }).join("");
+  };
+}
+
+
+/* ===================== Round 7: ads, CSV import fixes, data status ===================== */
+if (sb) {
+  D.ads = D.ads || [];
+  const bomless = s => String(s || "").replace(/^\uFEFF/, "");
+  const parseCsv2 = (text, delim) => {
+    const rows = []; let cur = [], field = "", q = false;
+    for (let i = 0; i < text.length; i++){
+      const c = text[i];
+      if (q){
+        if (c === '"' && text[i + 1] === '"'){ field += '"'; i++; }
+        else if (c === '"') q = false;
+        else field += c;
+      } else if (c === '"') q = true;
+      else if (c === delim){ cur.push(field); field = ""; }
+      else if (c === "\n" || c === "\r"){
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        cur.push(field); rows.push(cur); cur = []; field = "";
+      } else field += c;
+    }
+    if (field || cur.length){ cur.push(field); rows.push(cur); }
+    return rows;
+  };
+
+  importCsv = async function(file){
+    if (!file) return;
+    const text = bomless(await file.text());
+    const firstLine = text.split(/\r?\n/)[0] || "";
+    const delim = (firstLine.split(";").length > firstLine.split(",").length) ? ";" : ",";
+    const rows = parseCsv2(text, delim).filter(r => r.some(x => x.trim() !== ""));
+    if (rows.length < 2) return flash("The file has no product rows.", false);
+    const head = rows[0].map(h => bomless(h).trim().toLowerCase());
+    const col = n => head.indexOf(n);
+    if (col("name") < 0 || col("price") < 0)
+      return flash("The first row must have the column names: name, price (and category, mrp, stock, description, image).", false);
+    try {
+      const [cats, existingList] = await Promise.all([DB.list("categories"), DB.list("products")]);
+      let ok = 0, created = 0, skipped = 0, firstProblem = "";
+      for (const r of rows.slice(1)){
+        const get = n => (col(n) >= 0 ? (r[col(n)] || "").trim() : "");
+        const name = get("name");
+        const price = parseFloat(get("price"));
+        if (!name){ skipped++; continue; }
+        if (isNaN(price)){ skipped++; firstProblem = firstProblem || `"${name}": price is not a number`; continue; }
+        const catName = get("category") || "Other";
+        let cat = cats.find(c => c.name.toLowerCase() === catName.toLowerCase());
+        if (!cat){
+          cat = {id: slug(catName) || uid("c"), name: catName, icon: "🛍️"};
+          await DB.set("categories", cat.id, {name: cat.name, icon: cat.icon});
+          cats.push(cat); created++;
+        }
+        const stockRaw = get("stock");
+        const existing = existingList.find(p => p.name.toLowerCase() === name.toLowerCase());
+        const data = {
+          name, category: cat.id, price,
+          mrp: get("mrp") ? parseFloat(get("mrp")) : null,
+          stock: stockRaw === "" ? null : parseInt(stockRaw, 10),
+          rating: get("rating") ? parseFloat(get("rating")) : null,
+          deal: /^(yes|true|1)$/i.test(get("deal")),
+          description: get("description"),
+          image: get("image") || (existing ? existing.image : ph(name))
+        };
+        await DB.set("products", existing ? existing.id : uid("p"), data);
+        ok++;
+      }
+      let msg = `Imported ${ok} product(s).`;
+      if (created) msg += ` Created ${created} new categor${created === 1 ? "y" : "ies"}.`;
+      if (skipped) msg += ` Skipped ${skipped} row(s) without a name or a valid price.`;
+      if (firstProblem) msg += ` First problem: ${firstProblem}.`;
+      flash(msg, skipped === 0 && ok > 0);
+    } catch (e){ flash("Import stopped: " + e.message, false); }
+    await loadAll();
+  };
+
+  /* Ads */
+  refreshAds = async function(){
+    try { D.ads = await DB.list("ads"); } catch (e){ flash("Could not load ads: " + e.message, false); }
+    paint();
+  };
+  const baseGoTab3 = goTab;
+  goTab = function(k){ baseGoTab3(k); if (k === "ads") refreshAds(); };
+  if (!TABS.some(x => x[0] === "ads")) TABS.push(["ads", "Ads"]);
+
+  viewAds = function(){
+    return `<div class="card"><h3>Add an ad</h3>
+      <p class="muted" style="margin-bottom:8px">Shown on the store home page. Use a poster (image) or a short video (MP4, keep it small). Or paste a link to a file that is already online.</p>
+      <form onsubmit="saveAd(event)">
+        <label>Title (for your reference) *</label><input class="f" name="title" required>
+        <label>Poster or video file</label><input class="f" name="file" type="file" accept="image/*,video/mp4,video/webm">
+        <label>Or file link (https://...)</label><input class="f" name="url" placeholder="https://...">
+        <label>Link when the ad is tapped (optional)</label><input class="f" name="link" placeholder="https://...">
+        <button class="btn y" type="submit">Add ad</button>
+      </form></div>
+      <div class="card"><h3>Ads (${D.ads.length})</h3>
+        ${D.ads.map(x => `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <div style="display:flex;gap:10px;align-items:center;min-width:0">
+            ${x.type === "video" ? `<video src="${esc(x.url)}" muted style="width:90px;height:56px;object-fit:cover;border-radius:6px"></video>`
+                                 : `<img src="${esc(x.url)}" alt="" style="width:90px;height:56px;object-fit:cover;border-radius:6px">`}
+            <div><b>${esc(x.title)}</b><div class="muted">${esc(x.type || "image")}</div></div></div>
+          <div><span class="tag ${x.active === false ? "off" : ""}">${x.active === false ? "Hidden" : "Live"}</span>
+            <button class="btn o" onclick="toggleAd('${esc(x.id)}')">${x.active === false ? "Show" : "Hide"}</button>
+            <button class="btn d" onclick="armed(this,()=>removeAd('${esc(x.id)}'))">Delete</button></div>
+        </div>`).join("") || `<p class="muted">No ads yet.</p>`}
+      </div>`;
+  };
+  saveAd = async function(e){
+    e.preventDefault();
+    const f = e.target.elements;
+    const title = f.title.value.trim();
+    const file = f.file.files[0];
+    let url = f.url.value.trim(), type = "image";
+    if (!title) return flash("Enter a title.", false);
+    if (!file && !url) return flash("Choose a file, or paste a file link.", false);
+    try {
+      if (file){
+        const path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const {error} = await sb.storage.from("ads").upload(path, file, {upsert: false});
+        check(error);
+        url = sb.storage.from("ads").getPublicUrl(path).data.publicUrl;
+        type = file.type.startsWith("video") ? "video" : "image";
+      } else {
+        type = /\.(mp4|webm|mov)(\?|$)/i.test(url) ? "video" : "image";
+      }
+      await DB.set("ads", uid("ad"), {title, type, url, link: f.link.value.trim(), active: true});
+    } catch (err){ return flash("Could not add ad: " + err.message, false); }
+    e.target.reset();
+    flash("Ad added.", true);
+    await refreshAds();
+  };
+  toggleAd = async function(id){
+    const x = D.ads.find(z => z.id === id);
+    try { await DB.set("ads", id, {active: x.active === false}); } catch (err){ return flash(err.message, false); }
+    await refreshAds();
+  };
+  removeAd = async function(id){
+    try { await DB.remove("ads", id); flash("Ad deleted.", true); } catch (err){ return flash(err.message, false); }
+    await refreshAds();
+  };
+  const basePaintR7 = paint;
+  paint = function(){
+    try {
+      if (TAB === "ads"){ $("main").innerHTML = viewAds(); return; }
+      basePaintR7();
+    } catch (e){ $("main").innerHTML = `<div class="card"><p class="err">Could not show this page: ${esc(e.message)}</p></div>`; }
+  };
+
+  /* Dashboard: say what was loaded */
+  const baseDash7 = viewDash;
+  viewDash = function(){
+    const status = `<div class="muted" style="margin-bottom:12px">Loaded: ${D.products.length} products · ${D.categories.length} categories · ${D.orders.length} orders${D.loadedAt ? " · " + D.loadedAt : ""}
+      <button class="link" onclick="loadAll()">Refresh</button></div>`;
+    return status + baseDash7();
+  };
+  const baseLoadAll7 = loadAll;
+  loadAll = async function(){
+    await baseLoadAll7();
+    D.loadedAt = new Date().toLocaleTimeString();
+    paint();
+  };
+}
+
+
+/* ===================== Round 7: loading, ads, visitors, CSV import ===================== */
+if (sb) {
+  const withT = (promise, ms) => Promise.race([promise,
+    new Promise((_, rej) => setTimeout(() => rej(new Error("Timed out. Check your internet connection.")), ms))]);
+  const bydate = (x, y) => String(y.createdAt || y.created || y.started || "").localeCompare(String(x.createdAt || x.created || x.started || ""));
+
+  /* Loading never gets stuck: always finishes and shows the data (or the error) */
+  loadAll = async function(){
+    D.loading = true; paint();
+    try {
+      const [products, categories, banners, orders, users, pub, priv, reviews, coupons] = await withT(Promise.all([
+        DB.list("products"), DB.list("categories"), DB.list("banners"), DB.list("orders"), DB.list("users"),
+        DB.getConfig("public"), DB.getConfig("private"),
+        sb.from("reviews").select("*").then(r => { check(r.error); return r.data || []; }),
+        DB.list("coupons")]), 20000);
+      Object.assign(D, {products, categories, banners, pub, priv, coupons, reviews: reviews.sort(bydate),
+        orders: orders.sort(bydate), users: users.map(u => { const {password, ...rest} = u; return rest; })});
+    } catch (e){ flash("Could not load data: " + e.message, false); }
+    finally { D.loading = false; paint(); }
+  };
+
+  const loadAds = async () => {
+    const {data, error} = await sb.from("ads").select("*"); check(error);
+    D.ads = (data || []).map(r => ({...(r.data || {}), id: r.id})).sort((x, y) => (x.order || 0) - (y.order || 0));
+  };
+  const loadVisits = async () => {
+    const {data, error} = await sb.from("visits").select("*").order("started", {ascending: false}).limit(2000); check(error);
+    D.visits = data || [];
+  };
+
+  const viewAds = () => {
+    if (!D.adsReady){
+      D.adsReady = true;
+      loadAds().then(paint).catch(e => flash("Could not load ads: " + e.message, false));
+      return `<div class="card"><p class="muted">Loading advertisements…</p></div>`;
+    }
+    return `<div class="card"><h3>Add advertisement</h3>
+      <form onsubmit="saveAd(event)">
+        <div class="g2">
+          <div><label>Name (for your reference)</label><input class="f" name="title"></div>
+          <div><label>Show in</label><select class="f" name="placement">
+            <option value="top">Top of home page</option><option value="middle">Middle of home page</option></select></div>
+        </div>
+        <label>Photo or video (up to 50 MB)</label><input class="f" type="file" name="file" accept="image/*,video/*">
+        <label>Or paste a link to a photo or video</label><input class="f" name="url" placeholder="https://...">
+        <label>When tapped, open this link (optional)</label><input class="f" name="link" placeholder="https://...">
+        <button class="btn y" type="submit">Save advertisement</button>
+      </form></div>
+      <div class="card"><h3>Advertisements (${(D.ads || []).length})</h3>
+        ${(D.ads || []).map(x => `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <div style="display:flex;gap:10px;align-items:center">
+            ${x.type === "video"
+              ? `<video src="${esc(x.url)}" muted style="width:110px;height:60px;object-fit:cover;border-radius:6px"></video>`
+              : `<img src="${esc(x.url)}" alt="" style="width:110px;height:60px;object-fit:cover;border-radius:6px">`}
+            <div><b>${esc(x.title || "Advertisement")}</b><div class="muted">${x.placement === "top" ? "Top" : "Middle"} · ${esc(x.type)}</div></div>
+          </div>
+          <div><span class="tag ${x.active === false ? "off" : ""}">${x.active === false ? "Hidden" : "Live"}</span>
+            <button class="btn o" onclick="toggleAd('${esc(x.id)}')">${x.active === false ? "Show" : "Hide"}</button>
+            <button class="btn d" onclick="armed(this,()=>removeAd('${esc(x.id)}'))">Delete</button></div>
+        </div>`).join("") || `<p class="muted">No advertisements yet.</p>`}
+      </div>`;
+  };
+  saveAd = async function(ev){
+    ev.preventDefault();
+    const f = ev.target.elements; const file = f.file.files[0];
+    let url = f.url.value.trim(), type = "image";
+    try {
+      if (file){
+        if (file.size > 50 * 1024 * 1024) return flash("The file is larger than 50 MB.", false);
+        const path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const {error} = await sb.storage.from("ads").upload(path, file, {upsert: false}); check(error);
+        url = sb.storage.from("ads").getPublicUrl(path).data.publicUrl;
+        type = file.type.startsWith("video") ? "video" : "image";
+      } else if (!url) return flash("Choose a file or paste a link.", false);
+      else type = /\.(mp4|webm|mov)(\?|$)/i.test(url) ? "video" : "image";
+      await DB.set("ads", uid("ad"), {title: f.title.value.trim(), placement: f.placement.value, url, type,
+        link: f.link.value.trim(), active: true, order: (D.ads || []).length + 1});
+    } catch (e){ return flash("Could not save: " + e.message, false); }
+    ev.target.reset();
+    flash("Advertisement saved.", true);
+    await loadAds(); paint();
+  };
+  toggleAd = async function(id){
+    const x = D.ads.find(y => y.id === id);
+    try { await DB.set("ads", id, {active: x.active === false}); } catch (e){ return flash(e.message, false); }
+    await loadAds(); paint();
+  };
+  removeAd = async function(id){
+    try { await DB.remove("ads", id); flash("Advertisement deleted.", true); } catch (e){ return flash(e.message, false); }
+    await loadAds(); paint();
+  };
+
+  const viewVisitors = () => {
+    if (!D.visitsReady){
+      D.visitsReady = true;
+      loadVisits().then(paint).catch(e => flash("Could not load visits: " + e.message, false));
+      return `<div class="card"><p class="muted">Loading visitors…</p></div>`;
+    }
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const vs = D.visits || [];
+    const todays = vs.filter(v => new Date(v.started) >= today);
+    const uniq = new Set(todays.map(v => v.visitor)).size;
+    const hours = Array(24).fill(0);
+    todays.forEach(v => hours[new Date(v.started).getHours()]++);
+    const max = Math.max(1, ...hours);
+    const avg = todays.length ? Math.round(todays.reduce((n, v) => n + (v.seconds || 0), 0) / todays.length) : 0;
+    const fmt = sec => sec >= 60 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${sec}s`;
+    return `<div class="stats">
+        <div class="stat"><b>${todays.length}</b><span>Visits today</span></div>
+        <div class="stat"><b>${uniq}</b><span>Unique visitors today</span></div>
+        <div class="stat"><b>${fmt(avg)}</b><span>Average time today</span></div>
+        <div class="stat"><b>${vs.length}</b><span>Visits recorded</span></div>
+      </div>
+      <div class="card"><h3>Visits by hour, today</h3>
+        <div style="display:flex;align-items:flex-end;gap:3px;height:120px">
+          ${hours.map((h, i) => `<div title="${i}:00 — ${h} visit(s)" style="flex:1;background:var(--yellow);border:1px solid var(--yellow2);height:${Math.max(2, h / max * 110)}px;border-radius:3px 3px 0 0"></div>`).join("")}
+        </div>
+        <div class="muted" style="display:flex;justify-content:space-between;font-size:11px;margin-top:4px"><span>0:00</span><span>12:00</span><span>23:00</span></div>
+      </div>
+      <div class="card"><h3>Recent visits</h3><div class="scroll"><table>
+        <tr><th>When</th><th>Who</th><th>Page</th><th>Time spent</th><th>Device</th></tr>
+        ${vs.slice(0, 200).map(v => `<tr>
+          <td>${new Date(v.started).toLocaleString()}</td>
+          <td>${v.name || v.email || v.phone ? `<b>${esc(v.name || "")}</b><div class="muted">${esc(v.email || "")} ${esc(v.phone || "")}</div>` : `<span class="muted">Guest</span>`}</td>
+          <td>${esc(v.page || "")}</td><td>${fmt(v.seconds || 0)}</td>
+          <td class="muted" style="font-size:12px">${esc((v.device || "").slice(0, 50))}</td></tr>`).join("")
+          || `<tr><td colspan="5" class="muted">No visits yet.</td></tr>`}
+      </table></div></div>`;
+  };
+
+  if (!TABS.some(x => x[0] === "ads")) TABS.push(["ads", "Ads"]);
+  if (!TABS.some(x => x[0] === "visitors")) TABS.push(["visitors", "Visitors"]);
+  const basePaint7 = paint;
+  paint = function(){
+    if (D.loading){ $("main").innerHTML = `<div class="card"><p class="muted">Loading data…</p></div>`; return; }
+    if (TAB === "ads"){ $("main").innerHTML = viewAds(); return; }
+    if (TAB === "visitors"){ $("main").innerHTML = viewVisitors(); return; }
+    basePaint7();
+  };
+
+  /* Products: template download and a CSV reader that explains each skipped row */
+  const parseCsvD = (text, delim) => {
+    const rows = []; let cur = [], field = "", q = false;
+    for (let i = 0; i < text.length; i++){
+      const c = text[i];
+      if (q){
+        if (c === '"' && text[i + 1] === '"'){ field += '"'; i++; }
+        else if (c === '"') q = false;
+        else field += c;
+      } else if (c === '"') q = true;
+      else if (c === delim){ cur.push(field); field = ""; }
+      else if (c === "\n" || c === "\r"){
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        cur.push(field); rows.push(cur); cur = []; field = "";
+      } else field += c;
+    }
+    if (field || cur.length){ cur.push(field); rows.push(cur); }
+    return rows;
+  };
+  downloadTemplate = function(){
+    const csv = "name,category,price,mrp,stock,rating,deal,description,image\nExample product,Grocery,120,150,10,4.5,yes,Short description,https://example.com/photo.jpg\n";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
+    a.download = "products-template.csv"; a.click();
+  };
+  importCsv = async function(file){
+    if (!file) return;
+    let text = (await file.text()).replace(/^\uFEFF/, "");
+    const firstLine = text.split(/\r?\n/)[0] || "";
+    const delim = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ";"
+                : firstLine.includes("\t") ? "\t" : ",";
+    const rows = parseCsvD(text, delim).filter(r => r.some(x => x.trim() !== ""));
+    if (rows.length < 2) return flash("The file has no product rows under the header.", false);
+    const norm = h => String(h).toLowerCase().replace(/[^a-z]/g, "");
+    const head = rows[0].map(norm);
+    const col = n => head.indexOf(n);
+    if (col("name") < 0) return flash(`The first row must be the header. Expected "name, category, price, ...". Found: ${rows[0].join(", ")}`, false);
+    let ok = 0; const errs = [];
+    for (let i = 1; i < rows.length; i++){
+      const r = rows[i], line = i + 1;
+      const get = n => col(n) >= 0 ? String(r[col(n)] || "").trim() : "";
+      const name = get("name"), priceText = get("price"), price = parseFloat(priceText);
+      const catText = get("category"), cat = D.categories.find(c => c.name.toLowerCase() === catText.toLowerCase() || c.id === catText.toLowerCase());
+      if (!name){ errs.push(`row ${line}: name is empty`); continue; }
+      if (isNaN(price)){ errs.push(`row ${line}: price "${priceText}" is not a number`); continue; }
+      if (!cat){ errs.push(`row ${line}: category "${catText}" does not exist (add it in Categories first)`); continue; }
+      const existing = D.products.find(p => p.name.toLowerCase() === name.toLowerCase());
+      const stockText = get("stock");
+      try {
+        await DB.set("products", existing ? existing.id : uid("p"), {
+          name, category: cat.id, price,
+          mrp: get("mrp") ? parseFloat(get("mrp")) : null,
+          stock: stockText === "" ? null : parseInt(stockText, 10),
+          rating: get("rating") ? parseFloat(get("rating")) : null,
+          deal: /^(yes|true|1)$/i.test(get("deal")),
+          description: get("description"),
+          image: get("image") || (existing ? existing.image : ph(name))
+        });
+        ok++;
+      } catch (e){ errs.push(`row ${line}: ${e.message}`); }
+    }
+    flash(`Imported ${ok} product(s).` + (errs.length ? ` ${errs.length} row(s) skipped. First problem: ${errs[0]}` : ""), errs.length === 0);
+    await loadAll();
+  };
+  const baseProducts7 = viewProducts;
+  viewProducts = function(){
+    return baseProducts7().replace('Bulk upload (CSV)</h3>',
+      'Bulk upload (CSV)</h3><button class="btn o" onclick="downloadTemplate()" style="margin-bottom:8px">Download CSV template</button>');
   };
 }
 
