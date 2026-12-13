@@ -78,7 +78,7 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 </head>
 <body>
 
-<div id="login" class="card login">
+<div id="login" class="card login" style="display:none">
   <h2 style="margin-bottom:6px">Xkart Admin</h2>
   <p class="muted" style="margin-bottom:12px">Enter the admin PIN.</p>
   <label>Owner email</label>
@@ -562,7 +562,7 @@ window.addEventListener("error", e => flash("Error: " + e.message, false));
 
 /* ---- Supabase backend for admin ---- */
 const sb = (XK.SUPABASE_URL && XK.SUPABASE_KEY && window.supabase)
-  ? window.supabase.createClient(XK.SUPABASE_URL, XK.SUPABASE_KEY) : null;
+  ? window.supabase.createClient(XK.SUPABASE_URL, XK.SUPABASE_KEY, {auth: {persistSession: true, autoRefreshToken: true}}) : null;
 const rowsOf = rs => (rs || []).map(r => ({...(r.data || {}), id: r.id}));
 const check = error => { if (error) throw new Error(error.message); };
 
@@ -596,7 +596,7 @@ if (sb) {
   doLogout = async function(){ await sb.auth.signOut(); location.reload(); };
   $("apw").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
   sb.auth.getSession().then(({data}) => {
-    if (data.session){ start(); }
+    if (data.session){ start(); } else { $("login").style.display = "block"; }
   });
 } else if (sessionStorage.getItem("xk_admin") === "1") start();
 
@@ -893,7 +893,7 @@ if (sb) {
 const baseSettingsLogout = viewSettings;
 viewSettings = function(){
   return baseSettingsLogout() + `<div class="card"><h3>Account</h3>
-    <button class="btn d" onclick="doLogout()">Log out</button></div>`;
+    <button class="btn d" onclick="askLogout()">Log out</button></div>`;
 };
 
 
@@ -1378,7 +1378,7 @@ if (sb) {
     const norm = h => String(h).toLowerCase().replace(/[^a-z]/g, "");
     const head = rows[0].map(norm);
     const col = n => head.indexOf(n);
-    if (col("name") < 0) return flash(`The first row must be the header. Expected "name, category, price, ...". Found: ${rows[0].join(", ")}`, false);
+    if (col("name") < 0) return flash(`The first line must be the header: name,category,price,mrp,stock,rating,deal,description,image. Your first line is: "${firstLine.replace(/[^\x20-\x7E]/g, "").slice(0, 120)}"`, false);
     let ok = 0; const errs = [];
     for (let i = 1; i < rows.length; i++){
       const r = rows[i], line = i + 1;
@@ -1412,6 +1412,80 @@ if (sb) {
       'Bulk upload (CSV)</h3><button class="btn o" onclick="downloadTemplate()" style="margin-bottom:8px">Download CSV template</button>');
   };
 }
+
+
+/* ---- Dashboard refresh button and clearer CSV errors ---- */
+if (sb) {
+  const baseDashR = viewDash;
+  viewDash = function(){
+    const when = D.updatedAt ? new Date(D.updatedAt).toLocaleTimeString() : "not yet";
+    return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(90deg,#1F2A44,#2C3E63);color:#fff;border:none">
+        <div><div style="font-weight:800;font-size:18px">Dashboard</div><div style="font-size:12px;opacity:.85">Last updated: ${when}</div></div>
+        <button onclick="refreshDash()" ${D.loading ? "disabled" : ""}
+          style="background:#FFC914;color:#1F2A44;border:0;border-radius:24px;padding:10px 18px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)">
+          ${D.loading ? "Refreshing…" : "⟳ Refresh"}</button>
+      </div>` + baseDashR();
+  };
+  refreshDash = async function(){
+    D.updatedAt = Date.now();
+    await loadAll();
+    flash("Dashboard refreshed.", true);
+  };
+
+  const baseImportCsvR = importCsv;
+  importCsv = async function(file){
+    if (!file) return;
+    if (!/\.csv$/i.test(file.name)){
+      return flash(`"${file.name}" is not a CSV file. Save your product sheet as CSV (Excel: File → Save As → CSV), then choose that file.`, false);
+    }
+    const raw = await file.text();
+    if (/[\x00-\x08\x0E-\x1F]/.test(raw.slice(0, 2000))){
+      return flash("This file is not a plain text CSV. Save it again as 'CSV (Comma delimited)' and try again.", false);
+    }
+    return baseImportCsvR(file);
+  };
+  const baseMsgs = importCsv;
+}
+
+
+/* In-page confirm box (OK / Cancel) */
+function askConfirm(message, onOk){
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px";
+  box.innerHTML = `<div style="background:#fff;color:#0F172A;border-radius:12px;padding:20px;max-width:340px;width:100%;font-family:system-ui,sans-serif">
+    <p style="margin-bottom:18px;font-size:16px;line-height:1.5">${esc(message)}</p>
+    <div style="display:flex;gap:8px">
+      <button id="cfOk" style="flex:1;padding:11px;border:1px solid #FFC914;border-radius:6px;background:#FFC914;color:#1F2A44;font-weight:700;font-size:15px">OK</button>
+      <button id="cfNo" style="flex:1;padding:11px;border:1px solid #CBD5E1;border-radius:6px;background:#fff;color:#1F2A44;font-weight:700;font-size:15px">Cancel</button>
+    </div></div>`;
+  document.body.appendChild(box);
+  box.querySelector("#cfNo").onclick = () => box.remove();
+  box.querySelector("#cfOk").onclick = () => { box.remove(); onOk(); };
+}
+
+askLogout = () => askConfirm("Do you want to log out?", () => doLogout());
+
+/* Dashboard: refresh button */
+const dashBeforeRefresh = viewDash;
+viewDash = function(){
+  return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 18px">
+      <div><b style="font-size:16px">Dashboard</b><div class="muted">Last updated ${new Date().toLocaleTimeString()}</div></div>
+      <button class="btn y" onclick="refreshDashboard()" ${D.loading ? "disabled" : ""}>${D.loading ? "Refreshing…" : "⟳ Refresh"}</button>
+    </div>` + dashBeforeRefresh();
+};
+refreshDashboard = async function(){ await loadAll(); flash("Dashboard refreshed.", true); };
+
+/* CSV: explain a wrong file instead of a confusing header error */
+const importCsvBeforeCheck = importCsv;
+importCsv = async function(file){
+  if (!file) return;
+  if (!/\.csv$/i.test(file.name))
+    return flash(`"${file.name}" is not a CSV file. Choose a file whose name ends with .csv. A photo cannot be imported.`, false);
+  const sample = await file.slice(0, 4000).text();
+  if (/[\u0000-\u0008\u000E-\u001F]/.test(sample))
+    return flash("This file is not a text CSV file. In Excel, use File → Save as → CSV (Comma delimited).", false);
+  return importCsvBeforeCheck(file);
+};
 
 </script>
 </body>

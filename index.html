@@ -212,6 +212,9 @@ footer a{color:#fff}
 body{top:0!important}
 .adbox{display:block;width:100%;aspect-ratio:21/7;border-radius:12px;overflow:hidden;margin:14px 0 0;background:#E2E8F0}
 @media (max-width:640px){.adbox{aspect-ratio:16/7;border-radius:10px}}
+.otabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;scrollbar-width:none}
+.otab{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--navy)}
+.otab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 </style>
 </head>
 <body>
@@ -863,7 +866,7 @@ function accountPage(){
       <h3>${esc(p.name || t("account"))}</h3>
       <p class="muted">${esc(p.email || p.phone || "")}</p>
       <button class="btn-o" onclick="go('settings')">${esc(t("settings"))}</button>
-      <button class="btn-o" onclick="doSignOut()">${esc(t("signOut"))}</button>
+      <button class="btn-o" onclick="askSignOut()">${esc(t("signOut"))}</button>
     </aside>
     <section>
       ${flash}${err}
@@ -1064,7 +1067,7 @@ AUTH.signIn = async function(identifier, password){
 
 /* ---- Supabase backend ---- */
 const sb = (XK.SUPABASE_URL && XK.SUPABASE_KEY && window.supabase)
-  ? window.supabase.createClient(XK.SUPABASE_URL, XK.SUPABASE_KEY) : null;
+  ? window.supabase.createClient(XK.SUPABASE_URL, XK.SUPABASE_KEY, {auth: {persistSession: true, autoRefreshToken: true}}) : null;
 
 if (sb) {
   const rowsOf = rs => (rs || []).map(r => ({...(r.data || {}), id: r.id}));
@@ -1687,7 +1690,7 @@ paintLangPick = function(){
 };
 
 /* Account page: name, phone, email, orders and wishlist only */
-const ordersMarkup = () => S.orders.length ? S.orders.map(o => `<div class="orow">
+let ordersMarkup = () => S.orders.length ? S.orders.map(o => `<div class="orow">
     <div><b>${esc(o.id)}</b> <span class="tag">${esc(o.status)}</span>
       <div class="muted">${new Date(o.createdAt).toLocaleDateString()} · ${(o.items || []).map(i => esc(i.name) + " × " + i.qty).join(", ")}</div></div>
     <div style="text-align:end"><b>${money(o.total)}</b>
@@ -1707,7 +1710,7 @@ accountPage = function(){
       <h3>${esc(p.name || t("account"))}</h3>
       <p class="muted">${esc(p.email || p.phone || "")}</p>
       <button class="btn-o" onclick="go('settings')">${esc(t("settings"))}</button>
-      <button class="btn-o" onclick="doSignOut()">${esc(t("signOut"))}</button>
+      <button class="btn-o" onclick="askSignOut()">${esc(t("signOut"))}</button>
     </aside>
     <section>
       ${flash}
@@ -1716,7 +1719,7 @@ accountPage = function(){
         <p><b>Phone:</b> ${esc(p.phone || "-")}</p>
         <p><b>Email:</b> ${esc(p.email || "-")}</p>
       </div>
-      <div class="panel"><h3>${esc(t("myOrders"))}</h3>${ordersMarkup()}</div>
+      <div class="panel"><h3>${esc(t("myOrders"))}</h3>${ordersPanel()}</div>
       <div class="panel"><h3>${esc(t("wishlist"))} (${wish.length})</h3>
         <button class="btn-o" onclick="go('wish')">${esc(t("openWish"))}</button></div>
     </section>
@@ -2049,7 +2052,7 @@ settingsPage = function(){
     </div>
     ${details}
     <div class="panel"><h3>${esc(t("location"))}</h3>${loc}</div>
-    ${S.user ? `<div class="panel"><button class="btn-o wide" style="border-color:var(--red);color:var(--red)" onclick="doSignOut()">${esc(t("signOut"))}</button></div>` : ""}
+    ${S.user ? `<div class="panel"><button class="btn-o wide" style="border-color:var(--red);color:var(--red)" onclick="askSignOut()">${esc(t("signOut"))}</button></div>` : ""}
     <button class="btn-o" onclick="go('account')">${esc(t("backAccount"))}</button>`;
 };
 saveDetails = async function(e){
@@ -2173,6 +2176,65 @@ const beat = () => { if (VISIT_ID && sb) sb.rpc("end_visit", {p_id: VISIT_ID, p_
 setInterval(beat, 30000);
 window.addEventListener("pagehide", beat);
 setTimeout(logVisit, 2500);
+
+
+/* ---- My orders: filter by status (All, New, Confirmed, Packed, Shipped, Delivered, Cancelled) ---- */
+const ORDER_STATUSES = ["All", "New", "Confirmed", "Packed", "Shipped", "Delivered", "Cancelled"];
+function orderRow(o){
+  return `<div class="orow">
+    <div><b>${esc(o.id)}</b> <span class="tag">${esc(o.status)}</span>
+      <div class="muted">${new Date(o.createdAt).toLocaleDateString()} · ${(o.items || []).map(i => esc(i.name) + " × " + i.qty).join(", ")}</div></div>
+    <div style="text-align:end"><b>${money(o.total)}</b>
+      ${o.status !== "Cancelled" ? `<div><button class="link" onclick="downloadInvoice('${esc(o.id)}')">Invoice</button></div>` : ""}
+      ${["New", "Confirmed"].includes(o.status) ? `<div><button class="link" onclick="cancelOrder('${esc(o.id)}')">Cancel order</button></div>` : ""}
+    </div></div>`;
+}
+function ordersPanel(){
+  const f = S.ordFilter || "All";
+  const count = st => st === "All" ? S.orders.length : S.orders.filter(o => o.status === st).length;
+  const tabs = `<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px">
+    ${ORDER_STATUSES.map(st => `<button onclick="S.ordFilter='${st}';render()" style="flex:0 0 auto;padding:6px 12px;border-radius:20px;cursor:pointer;font-size:13px;font-weight:600;
+      border:1px solid ${st === f ? "var(--navy)" : "var(--line)"};background:${st === f ? "var(--navy)" : "#fff"};color:${st === f ? "#fff" : "var(--navy)"}">${esc(st)} (${count(st)})</button>`).join("")}
+    </div>`;
+  const list = f === "All" ? S.orders : S.orders.filter(o => o.status === f);
+  return tabs + (list.length ? list.map(orderRow).join("") : `<p class="muted">No ${f === "All" ? "" : f.toLowerCase() + " "}orders.</p>`);
+}
+
+
+/* ---- My orders: status tabs (All, New, Confirmed, Packed, Shipped, Delivered, Cancelled) ---- */
+const ORDER_TABS = ["All", "New", "Confirmed", "Packed", "Shipped", "Delivered", "Cancelled"];
+const orderRowHtml = o => `<div class="orow">
+  <div><b>${esc(o.id)}</b> <span class="tag">${esc(o.status)}</span>
+    <div class="muted">${new Date(o.createdAt).toLocaleDateString()} · ${(o.items || []).map(i => esc(i.name) + " × " + i.qty).join(", ")}</div></div>
+  <div style="text-align:end"><b>${money(o.total)}</b>
+    ${o.status !== "Cancelled" ? `<div><button class="link" onclick="downloadInvoice('${esc(o.id)}')">Invoice</button></div>` : ""}
+    ${["New", "Confirmed"].includes(o.status) ? `<div><button class="link" onclick="cancelOrder('${esc(o.id)}')">Cancel order</button></div>` : ""}
+  </div></div>`;
+ordersMarkup = () => {
+  const cur = S.orderFilter || "All";
+  const count = s => s === "All" ? S.orders.length : S.orders.filter(o => o.status === s).length;
+  const list = cur === "All" ? S.orders : S.orders.filter(o => o.status === cur);
+  const tabs = `<div class="otabs">${ORDER_TABS.map(s => `<button class="otab ${s === cur ? "on" : ""}" onclick="S.orderFilter='${s}';render()">${s} (${count(s)})</button>`).join("")}</div>`;
+  return tabs + (list.length ? list.map(orderRowHtml).join("") : `<p class="muted">No orders in this status.</p>`);
+};
+
+
+/* In-page confirm box (OK / Cancel) */
+function askConfirm(message, onOk){
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px";
+  box.innerHTML = `<div style="background:#fff;color:#0F172A;border-radius:12px;padding:20px;max-width:340px;width:100%;font-family:system-ui,sans-serif">
+    <p style="margin-bottom:18px;font-size:16px;line-height:1.5">${esc(message)}</p>
+    <div style="display:flex;gap:8px">
+      <button id="cfOk" style="flex:1;padding:11px;border:1px solid #FFC914;border-radius:6px;background:#FFC914;color:#1F2A44;font-weight:700;font-size:15px">OK</button>
+      <button id="cfNo" style="flex:1;padding:11px;border:1px solid #CBD5E1;border-radius:6px;background:#fff;color:#1F2A44;font-weight:700;font-size:15px">Cancel</button>
+    </div></div>`;
+  document.body.appendChild(box);
+  box.querySelector("#cfNo").onclick = () => box.remove();
+  box.querySelector("#cfOk").onclick = () => { box.remove(); onOk(); };
+}
+
+askSignOut = () => askConfirm("Do you want to sign out?", () => doSignOut());
 
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";
