@@ -1606,6 +1606,207 @@ if (sb) {
   };
 }
 
+
+/* ===================== Round 11: upload progress, ad and banner editing, order tabs ===================== */
+if (sb) {
+  /* Upload with a percentage. The page warns before closing while an upload runs. */
+  const uploadWithProgress = async (bucket, path, file, onPct) => {
+    const {data} = await sb.auth.getSession();
+    const token = data.session ? data.session.access_token : XK.SUPABASE_KEY;
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${XK.SUPABASE_URL}/storage/v1/object/${bucket}/${encodeURI(path)}`);
+      xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+      xhr.setRequestHeader("apikey", XK.SUPABASE_KEY);
+      xhr.setRequestHeader("x-upsert", "false");
+      xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+      xhr.upload.onprogress = e => { if (e.lengthComputable) onPct(Math.round(e.loaded / e.total * 100)); };
+      xhr.onload = () => xhr.status < 300 ? resolve() : reject(new Error(xhr.responseText || ("HTTP " + xhr.status)));
+      xhr.onerror = () => reject(new Error("Network error during upload. Check the internet and try again."));
+      xhr.send(file);
+    });
+  };
+  const loadAdsR11 = async () => {
+    const {data, error} = await sb.from("ads").select("*"); check(error);
+    D.ads = (data || []).map(r => ({...(r.data || {}), id: r.id})).sort((x, y) => (x.order || 0) - (y.order || 0));
+  };
+  const setProgress = (pct, text) => {
+    const box = $("adProg"); if (!box) return;
+    box.style.display = "block";
+    $("adFill").style.width = pct + "%";
+    $("adPct").textContent = text;
+  };
+  const sayAd = (text, ok) => { const m = $("adMsg"); if (m){ m.textContent = text; m.style.color = ok ? "var(--green)" : "var(--red)"; } };
+
+  editAd = function(id){ D.adEdit = id; paint(); window.scrollTo(0, 0); };
+  cancelAdEdit = function(){ D.adEdit = null; paint(); };
+
+  saveAd = async function(ev){
+    ev.preventDefault();
+    const f = ev.target.elements; const file = f.file.files[0];
+    const btn = ev.target.querySelector("button[type=submit]");
+    const existing = D.adEdit ? (D.ads || []).find(x => x.id === D.adEdit) : null;
+    let url = f.url.value.trim(), type = existing ? existing.type : "image";
+    if (file){
+      if (file.size > 50 * 1024 * 1024) return sayAd("The file is larger than 50 MB.", false);
+      if (!/^(image|video)\//.test(file.type)) return sayAd("Choose a photo or a video file.", false);
+    } else if (!url && !existing) return sayAd("Choose a photo or video, or paste a link.", false);
+    btn.disabled = true;
+    const mb = file ? (file.size / 1048576).toFixed(1) + " MB" : "";
+    sayAd(file ? `Uploading ${mb}. Please keep this page open until it finishes.` : "Saving…", true);
+    const leave = e => { e.preventDefault(); e.returnValue = ""; };
+    if (file){ setProgress(0, "0%"); window.__uploading = true; window.addEventListener("beforeunload", leave); }
+    try {
+      if (file){
+        const path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        await uploadWithProgress("ads", path, file, pct => setProgress(pct, `Uploading… ${pct}% of ${mb}`));
+        url = sb.storage.from("ads").getPublicUrl(path).data.publicUrl;
+        type = file.type.startsWith("video") ? "video" : "image";
+        setProgress(100, "Upload complete. Saving…");
+      } else if (url) type = /\.(mp4|webm|mov)(\?|$)/i.test(url) ? "video" : "image";
+      await DB.set("ads", existing ? existing.id : uid("ad"), {
+        title: f.title.value.trim(), placement: f.placement.value, url, type, link: f.link.value.trim(),
+        active: existing ? existing.active !== false : true,
+        order: existing ? existing.order : (D.ads || []).length + 1});
+      D.adEdit = null;
+      await loadAdsR11();
+      paint();
+      sayAd(existing ? "Advertisement updated." : "Advertisement saved.", true);
+    } catch (e){
+      sayAd("Could not save: " + e.message, false);
+      btn.disabled = false;
+    } finally {
+      window.__uploading = false;
+      window.removeEventListener("beforeunload", leave);
+    }
+  };
+
+  const viewAdsR11 = () => {
+    const ed = D.adEdit ? (D.ads || []).find(x => x.id === D.adEdit) : null;
+    return `<div class="card"><h3>${ed ? "Edit advertisement" : "Add advertisement"}</h3>
+      <form onsubmit="saveAd(event)">
+        <div class="g2">
+          <div><label>Name (for your reference)</label><input class="f" name="title" value="${esc(ed ? ed.title || "" : "")}"></div>
+          <div><label>Show in</label><select class="f" name="placement">
+            <option value="middle" ${!ed || ed.placement !== "end" ? "selected" : ""}>Middle of home page</option>
+            <option value="end" ${ed && ed.placement === "end" ? "selected" : ""}>End of home page</option></select></div>
+        </div>
+        <label>Photo or video (up to 50 MB)${ed ? " · leave empty to keep the current one" : ""}</label>
+        <input class="f" type="file" name="file" accept="image/*,video/*">
+        <label>Or paste a link to a photo or video</label><input class="f" name="url" placeholder="https://...">
+        <label>When tapped, open this link (optional)</label>
+        <input class="f" name="link" placeholder="https://..." value="${esc(ed ? ed.link || "" : "")}">
+        <div id="adProg" style="display:none;margin-top:10px">
+          <div style="height:12px;background:#E2E8F0;border-radius:6px;overflow:hidden"><div id="adFill" style="height:100%;width:0%;background:#FFC914;transition:width .2s"></div></div>
+          <p id="adPct" class="muted" style="margin-top:4px"></p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button class="btn y" type="submit">${ed ? "Save changes" : "Save advertisement"}</button>
+          ${ed ? `<button class="btn o" type="button" onclick="cancelAdEdit()">Cancel</button>` : ""}
+        </div>
+        <p id="adMsg" class="muted" style="margin-top:8px"></p>
+      </form></div>
+      <div class="card"><h3>Advertisements (${(D.ads || []).length})</h3>
+        ${(D.ads || []).map(x => `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <div style="display:flex;gap:10px;align-items:center;min-width:0">
+            ${x.type === "video"
+              ? `<video src="${esc(x.url)}" muted style="width:96px;height:54px;object-fit:cover;border-radius:6px"></video>`
+              : `<img src="${esc(x.url)}" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:6px">`}
+            <div><b>${esc(x.title || "Advertisement")}</b><div class="muted">${x.placement === "end" ? "End" : "Middle"} · ${esc(x.type)}</div></div>
+          </div>
+          <div style="white-space:nowrap"><span class="tag ${x.active === false ? "off" : ""}">${x.active === false ? "Hidden" : "Live"}</span>
+            <button class="btn o" onclick="editAd('${esc(x.id)}')">Edit</button>
+            <button class="btn o" onclick="toggleAd('${esc(x.id)}')">${x.active === false ? "Show" : "Hide"}</button>
+            <button class="btn d" onclick="armed(this,()=>removeAd('${esc(x.id)}'))">Delete</button></div>
+        </div>`).join("") || `<p class="muted">No advertisements yet.</p>`}
+      </div>`;
+  };
+  const basePaint11 = paint;
+  paint = function(){
+    if (!D.loading && TAB === "ads"){
+      if (!D.ads){
+        $("main").innerHTML = `<div class="card"><p class="muted">Loading advertisements…</p></div>`;
+        loadAdsR11().then(paint).catch(e => flash("Could not load ads: " + e.message, false));
+        return;
+      }
+      $("main").innerHTML = viewAdsR11();
+      return;
+    }
+    basePaint11();
+  };
+
+  /* Banners: edit */
+  viewBanners = function(){
+    const ed = D.bannerEdit ? D.banners.find(b => b.id === D.bannerEdit) : null;
+    return `<div class="card"><h3>${ed ? "Edit banner" : "Add banner"}</h3>
+      <form onsubmit="addBanner(event)">
+        <div class="g2">
+          <div><label>Title *</label><input class="f" name="title" required value="${esc(ed ? ed.title || "" : "")}"></div>
+          <div><label>Button text</label><input class="f" name="btn" value="${esc(ed ? ed.btn || "Shop now" : "Shop now")}"></div>
+        </div>
+        <label>Text</label><input class="f" name="text" value="${esc(ed ? ed.text || "" : "")}">
+        <div class="g3">
+          <div><label>Button links to</label><select class="f" name="cat">
+            <option value="all">All products</option>
+            ${D.categories.map(c => `<option value="${esc(c.id)}" ${ed && ed.cat === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
+          <div><label>Background</label><input class="f" name="bg" type="color" value="${esc(ed ? ed.bg || "#1F2A44" : "#1F2A44")}"></div>
+          <div><label>Text colour</label><input class="f" name="fg" type="color" value="${esc(ed ? ed.fg || "#FFFFFF" : "#FFFFFF")}"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn y" type="submit">${ed ? "Save changes" : "Add banner"}</button>
+          ${ed ? `<button class="btn o" type="button" onclick="D.bannerEdit=null;paint()">Cancel</button>` : ""}
+        </div>
+      </form></div>
+      <div class="card"><h3>Banners (${D.banners.length})</h3>
+        ${D.banners.map(b => `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <div style="flex:1;min-width:180px;padding:12px 14px;border-radius:8px;background:${esc(b.bg)};color:${esc(b.fg)}">
+            <b>${esc(b.title)}</b><div style="font-size:13px;opacity:.9">${esc(b.text || "")}</div></div>
+          <div style="white-space:nowrap"><span class="tag ${b.active === false ? "off" : ""}">${b.active === false ? "Hidden" : "Live"}</span>
+            <button class="btn o" onclick="D.bannerEdit='${esc(b.id)}';paint();window.scrollTo(0,0)">Edit</button>
+            <button class="btn o" onclick="toggleBanner('${esc(b.id)}')">${b.active === false ? "Show" : "Hide"}</button>
+            <button class="btn d" onclick="armed(this,()=>removeBanner('${esc(b.id)}'))">Delete</button></div>
+        </div>`).join("") || `<p class="muted">No banners yet.</p>`}
+      </div>`;
+  };
+  addBanner = async function(ev){
+    ev.preventDefault();
+    const f = ev.target.elements;
+    const data = {title: f.title.value.trim(), text: f.text.value.trim(), btn: f.btn.value.trim() || "Shop now",
+                  cat: f.cat.value, bg: f.bg.value, fg: f.fg.value};
+    try {
+      if (D.bannerEdit){
+        const cur = D.banners.find(b => b.id === D.bannerEdit);
+        await DB.set("banners", D.bannerEdit, {...data, active: cur ? cur.active !== false : true});
+        D.bannerEdit = null;
+        flash("Banner updated.", true);
+      } else {
+        await DB.set("banners", uid("b"), {...data, active: true});
+        flash("Banner added.", true);
+      }
+    } catch (e){ return flash("Could not save banner: " + e.message, false); }
+    await loadAll();
+  };
+
+  /* Orders: status tabs like the store (All, New, Confirmed, ...) */
+  const ordersBase11 = viewOrders;
+  viewOrders = function(){
+    const all = D.orders || [];
+    const cur = D.orderTab || "All";
+    const count = s => s === "All" ? all.length : all.filter(o => o.status === s).length;
+    const tabs = `<div class="card" style="overflow-x:auto;padding:12px"><div style="display:flex;gap:6px;flex-wrap:nowrap">
+      ${["All", "New", "Confirmed", "Packed", "Shipped", "Delivered", "Cancelled"].map(s =>
+        `<button class="btn ${s === cur ? "y" : "o"}" style="white-space:nowrap" onclick="D.orderTab='${s}';paint()">${s} (${count(s)})</button>`).join("")}
+      </div></div>`;
+    D.orders = cur === "All" ? all : all.filter(o => o.status === cur);
+    let html;
+    try { html = ordersBase11(); } finally { D.orders = all; }
+    return tabs + html;
+  };
+
+  /* Leaving the page during an upload: warn first */
+  window.addEventListener("beforeunload", e => { if (window.__uploading) { e.preventDefault(); e.returnValue = ""; } });
+}
+
 </script>
 </body>
 </html>
