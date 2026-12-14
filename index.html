@@ -241,6 +241,9 @@ body.dark .btn-o{background:#111827;color:#E2E8F0;border-color:#475569}
 body.dark .card .btn-y,body.dark .btn-y{color:#1F2937}
 body.dark .stars{color:#FBBF24}
 body.dark .srow,body.dark .orow,body.dark .row{border-color:#1F2937}
+body.dark .btn-n,body.dark .btn.dark,body.dark .btn,body.dark .btn-o,body.dark .chip.on,body.dark .cat.on,body.dark .tabs button.on,body.dark .strip button.on{background:#FFFFFF;color:#0B1220;border-color:#FFFFFF}
+body.dark .chip,body.dark .cat,body.dark .tabs button,body.dark .btn-o{background:#FFFFFF;color:#0B1220}
+body.dark .btn-y,body.dark .btn-y:hover{background:#FFC914;color:#1F2937}
 </style>
 </head>
 <body>
@@ -2086,7 +2089,7 @@ settingsPage = function(){
 saveDetails = async function(e){
   e.preventDefault();
   const f = e.target.elements;
-  const data = {name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(), dob: f.dob ? f.dob.value : (S.profile && S.profile.dob) || ""};
+  const data = {name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(), dob: (S.profile && S.profile.dob) ? S.profile.dob : (f.dob ? f.dob.value : "")};
   try { await AUTH.saveProfile(S.user.uid, data); }
   catch (err){ return alert(err.message); }
   S.profile = {...(S.profile || {}), ...data};
@@ -2229,7 +2232,7 @@ const logVisit = async () => {
   try {
     await sb.from("visits").insert({id: VISIT_ID, visitor: VISITOR_ID, uid: S.user ? S.user.uid : null,
       name: S.profile ? S.profile.name || null : null, email: S.profile ? S.profile.email || null : null,
-      phone: S.profile ? S.profile.phone || null : null, page: S.view, device: navigator.userAgent.slice(0, 160)});
+      phone: S.profile ? S.profile.phone || null : null, page: S.view, device: deviceLabel(navigator.userAgent)});
   } catch (e) { VISIT_ID = null; }
 };
 const beat = () => { if (VISIT_ID && sb) Promise.resolve(sb.rpc("end_visit", {p_id: VISIT_ID, p_seconds: Math.round((Date.now() - VISIT_START) / 1000)})).catch(() => {}); };
@@ -2317,7 +2320,7 @@ const settingsBase12 = settingsPage;
 settingsPage = function(){
   let h = settingsBase12();
   const p = S.profile || {};
-  h = h.replace('<label>Contact email</label>', '<label>Date of birth</label><input class="f" name="dob" type="date" value="' + esc(p.dob || "") + '">\n        <label>Contact email</label>');
+  h = h.replace('<label>Contact email</label>', '<label>Date of birth</label><input class="f" name="dob" type="date" value="' + esc(p.dob || "") + '"' + (p.dob ? " disabled" : "") + '>' + (p.dob ? '<p class="muted">Date of birth is locked after it is saved.</p>' : '<p class="muted">You can set it once. It cannot be changed later.</p>') + '\n        <label>Contact email</label>');
   h = h.replace('<h3>Account details</h3>', '<h3>Account details</h3><p class="muted">Date of birth: ' + esc(p.dob || "-") + '</p>');
   if (S.user) h = h.replace('<h2 class="ptitle">', '<h2 class="ptitle">');   // (no-op anchor)
   const dark = localStorage.getItem("xk_dark") === "1";
@@ -2329,7 +2332,7 @@ saveDetails = async function(e){
   e.preventDefault();
   const f = e.target.elements;
   const data = {name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(),
-                dob: f.dob ? f.dob.value : (S.profile && S.profile.dob) || ""};
+                dob: (S.profile && S.profile.dob) ? S.profile.dob : (f.dob ? f.dob.value : "")};
   try { await AUTH.saveProfile(S.user.uid, data); }
   catch (err){ return alert(err.message); }
   S.profile = {...(S.profile || {}), ...data};
@@ -2601,6 +2604,51 @@ const homeBase14b = home;
 home = function(){
   return homeBase14b();
 };
+
+
+/* ===================== Round 15: device name, locked date of birth, theme colours ===================== */
+function deviceLabel(ua){
+  ua = ua || "";
+  if (!/Mozilla|Android|Windows|Mac|Linux|iPhone|iPad|CrOS/.test(ua)) return ua;   // already a label
+  if (/Android/.test(ua)){
+    const m = ua.match(/Android[^;]*;\s*([^;)]+?)\s*(?:Build|\))/);
+    const model = m ? m[1].trim() : "";
+    return model.length <= 2 ? "Android phone" : friendlyModel(model);
+  }
+  if (/iPhone/.test(ua)) return "iPhone";
+  if (/iPad/.test(ua)) return "iPad";
+  if (/Windows NT 10/.test(ua)) return "Windows 10/11 laptop";
+  if (/Windows/.test(ua)) return "Windows PC";
+  if (/CrOS/.test(ua)) return "Chromebook";
+  if (/Mac OS X/.test(ua)) return "Mac";
+  if (/Linux/.test(ua)) return "Linux laptop";
+  return "Other device";
+}
+const GALAXY_NAMES = {"SM-A205":"Galaxy A20","SM-A105":"Galaxy A10","SM-A207":"Galaxy A20s","SM-A307":"Galaxy A30s","SM-A505":"Galaxy A50","SM-A515":"Galaxy A51","SM-A715":"Galaxy A71","SM-A725":"Galaxy A72","SM-A536":"Galaxy A53","SM-A546":"Galaxy A54","SM-A346":"Galaxy A34","SM-A256":"Galaxy A25","SM-A145":"Galaxy A14","SM-A135":"Galaxy A13","SM-S901":"Galaxy S22","SM-S911":"Galaxy S23","SM-S918":"Galaxy S23 Ultra","SM-G991":"Galaxy S21","SM-G996":"Galaxy S21+","SM-G998":"Galaxy S21 Ultra"};
+function friendlyModel(model){
+  const key = model.replace(/[^A-Za-z0-9-]/g, "").toUpperCase();
+  const base = key.replace(/[A-Z]$/, "");
+  if (GALAXY_NAMES[key]) return "Samsung " + GALAXY_NAMES[key];
+  if (GALAXY_NAMES[base]) return "Samsung " + GALAXY_NAMES[base];
+  if (/^SM-/.test(key)) return "Samsung " + key;
+  return model;
+}
+
+/* Date of birth: after it is saved it cannot be changed here (the database also refuses changes) */
+saveDetails = async function(e){
+  e.preventDefault();
+  const f = e.target.elements;
+  const locked = S.profile && S.profile.dob;
+  const data = {name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(),
+                dob: locked ? S.profile.dob : (f.dob ? f.dob.value : "")};
+  try { await AUTH.saveProfile(S.user.uid, data); }
+  catch (err){ return alert(err.message); }
+  S.profile = {...(S.profile || {}), ...data};
+  S.detEdit = false; S.flash = "Details saved.";
+  render();
+};
+
+/* Dark theme: buttons that are black or grey become white */
 
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";

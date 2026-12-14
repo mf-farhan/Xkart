@@ -91,6 +91,11 @@ body.dark .tag.off{background:#334155;color:#E2E8F0}
 body.dark .note,body.dark .bar-note{background:#3B3211;border-color:#A16207;color:#FEF3C7}
 body.dark .msg.ok{background:#052E16;color:#86EFAC}
 body.dark .msg.bad{background:#450A0A;color:#FCA5A5}
+body.dark .btn,body.dark .btn.o,body.dark .btn.d,body.dark .tabs button.on{background:#FFFFFF;color:#0B1220;border-color:#FFFFFF}
+body.dark .btn.d{color:#B91C1C}
+body.dark .btn.y{background:#FFC914;color:#1F2937;border-color:#F5B800}
+body.dark .btn.o{background:#FFFFFF;color:#0B1220}
+body.dark .tabs button.on{border-bottom-color:#FFC914}
 </style>
 </head>
 <body>
@@ -2088,6 +2093,102 @@ if (sb) {
   paint = function(){
     if (!D.loading && TAB === "offers"){ $("main").innerHTML = viewOffers(); return; }
     basePaint14();
+  };
+}
+
+
+/* ===================== Round 15: visitors by device and day, device names, theme colours ===================== */
+if (sb) {
+  const loadVisits15 = async () => {
+    const {data, error} = await sb.from("visits").select("*").order("started", {ascending: false}).limit(5000); check(error);
+    D.visits = data || [];
+  };
+  const dayKey = iso => { const d = new Date(iso); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const fmtSec = sec => sec >= 3600 ? `${Math.floor(sec / 3600)}h ${Math.floor(sec % 3600 / 60)}m` : sec >= 60 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${sec}s`;
+  const who = v => v.name || v.email || v.phone ? `<b>${esc(v.name || "")}</b><div class="muted">${esc(v.email || "")} ${esc(v.phone || "")}</div>` : `<span class="muted">Guest</span>`;
+  const viewVisitors15 = () => {
+    const vs = D.visits || [];
+    const mode = D.visitMode || "today";
+    const tabs = `<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;padding:12px">
+      <button class="btn ${mode === "today" ? "y" : "o"}" onclick="D.visitMode='today';paint()">Today</button>
+      <button class="btn ${mode === "total" ? "y" : "o"}" onclick="D.visitMode='total';paint()">Total (one row per person per day)</button></div>`;
+    if (mode === "total"){
+      const groups = {};
+      vs.forEach(v => {
+        const k = dayKey(v.started) + "|" + v.visitor;
+        const g = groups[k] || (groups[k] = {day: dayKey(v.started), v, times: 0, secs: 0, device: v.device});
+        g.times++; g.secs += v.seconds || 0;
+        if (new Date(v.started) > new Date(g.v.started)) { g.v = v; g.device = v.device; }
+      });
+      const rows = Object.values(groups).sort((x, y) => y.day.localeCompare(x.day));
+      const people = new Set(vs.map(v => v.visitor)).size;
+      const perDay = {}; rows.forEach(r => perDay[r.day] = (perDay[r.day] || 0) + 1);
+      return tabs + `<div class="stats">
+          <div class="stat"><b>${people}</b><span>Different people, all time</span></div>
+          <div class="stat"><b>${vs.length}</b><span>Page visits, all time</span></div>
+          <div class="stat"><b>${Object.keys(perDay).length}</b><span>Days with visitors</span></div></div>
+        <div class="card"><h3>Visitors by day</h3><div class="scroll"><table>
+          <tr><th>Day</th><th>Who</th><th>Device</th><th>Visits that day</th><th>Time that day</th></tr>
+          ${rows.map(r => `<tr><td>${esc(r.day)}</td><td>${who(r.v)}</td><td>${esc(deviceLabel(r.device))}</td><td>${r.times}</td><td>${fmtSec(r.secs)}</td></tr>`).join("")
+            || `<tr><td colspan="5" class="muted">No visits yet.</td></tr>`}
+        </table></div></div>`;
+    }
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const todays = vs.filter(v => new Date(v.started) >= today);
+    const uniq = new Set(todays.map(v => v.visitor)).size;
+    const hours = Array(24).fill(0); todays.forEach(v => hours[new Date(v.started).getHours()]++);
+    const max = Math.max(1, ...hours);
+    const avg = todays.length ? Math.round(todays.reduce((n, v) => n + (v.seconds || 0), 0) / todays.length) : 0;
+    return tabs + `<div class="stats">
+        <div class="stat"><b>${todays.length}</b><span>Page visits today</span></div>
+        <div class="stat"><b>${uniq}</b><span>Different people today</span></div>
+        <div class="stat"><b>${fmtSec(avg)}</b><span>Average time today</span></div></div>
+      <div class="card"><h3>Visits by hour, today</h3>
+        <div style="display:flex;align-items:flex-end;gap:3px;height:120px">
+          ${hours.map((h, i) => `<div title="${i}:00 — ${h} visit(s)" style="flex:1;background:var(--yellow);border:1px solid var(--yellow2);height:${Math.max(2, h / max * 110)}px;border-radius:3px 3px 0 0"></div>`).join("")}
+        </div></div>
+      <div class="card"><h3>Recent visits</h3><div class="scroll"><table>
+        <tr><th>When</th><th>Who</th><th>Page</th><th>Time spent</th><th>Device</th></tr>
+        ${vs.slice(0, 200).map(v => `<tr><td>${new Date(v.started).toLocaleString()}</td><td>${who(v)}</td>
+          <td>${esc(v.page || "")}</td><td>${fmtSec(v.seconds || 0)}</td><td>${esc(deviceLabel(v.device))}</td></tr>`).join("")
+          || `<tr><td colspan="5" class="muted">No visits yet.</td></tr>`}
+      </table></div></div>`;
+  };
+  function deviceLabel(ua){
+    ua = ua || "";
+    if (!/Mozilla|Android|Windows|Mac|Linux|iPhone|iPad|CrOS/.test(ua)) return ua;
+    if (/Android/.test(ua)){
+      const m = ua.match(/Android[^;]*;\s*([^;)]+?)\s*(?:Build|\))/);
+      const model = m ? m[1].trim() : "";
+      if (model.length <= 2) return "Android phone";
+      const key = model.replace(/[^A-Za-z0-9-]/g, "").toUpperCase();
+      const names = {"SM-A205":"Galaxy A20","SM-A105":"Galaxy A10","SM-A207":"Galaxy A20s","SM-A307":"Galaxy A30s","SM-A505":"Galaxy A50","SM-A515":"Galaxy A51","SM-A715":"Galaxy A71","SM-A725":"Galaxy A72","SM-A536":"Galaxy A53","SM-A546":"Galaxy A54","SM-A346":"Galaxy A34","SM-A256":"Galaxy A25","SM-A145":"Galaxy A14","SM-A135":"Galaxy A13","SM-S901":"Galaxy S22","SM-S911":"Galaxy S23","SM-S918":"Galaxy S23 Ultra"};
+      const base = key.replace(/[A-Z]$/, "");
+      if (names[key] || names[base]) return "Samsung " + (names[key] || names[base]);
+      return /^SM-/.test(key) ? "Samsung " + key : model;
+    }
+    if (/iPhone/.test(ua)) return "iPhone";
+    if (/iPad/.test(ua)) return "iPad";
+    if (/Windows NT 10/.test(ua)) return "Windows 10/11 laptop";
+    if (/Windows/.test(ua)) return "Windows PC";
+    if (/CrOS/.test(ua)) return "Chromebook";
+    if (/Mac OS X/.test(ua)) return "Mac";
+    if (/Linux/.test(ua)) return "Linux laptop";
+    return "Other device";
+  }
+  const basePaint15 = paint;
+  paint = function(){
+    if (!D.loading && TAB === "visitors"){
+      if (!D.visitsReady){
+        D.visitsReady = true;
+        loadVisits15().then(paint).catch(e => flash("Could not load visits: " + e.message, false));
+        $("main").innerHTML = `<div class="card"><p class="muted">Loading visitors…</p></div>`;
+        return;
+      }
+      $("main").innerHTML = viewVisitors15();
+      return;
+    }
+    basePaint15();
   };
 }
 
