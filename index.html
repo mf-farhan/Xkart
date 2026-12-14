@@ -2459,6 +2459,66 @@ footer = function(){
   return footerBase12() + wa;
 };
 
+
+/* ===================== Round 13: dark mode at the top, bulk order, plain greeting and welcome ===================== */
+const headerBase13 = header;
+header = function(){
+  return headerBase13().replace('<button class="tbtn" onclick="go(\'cart\')">',
+    '<button class="tbtn" onclick="toggleDark()" aria-label="Dark mode">🌙</button>' +
+    '<button class="tbtn" onclick="go(\'bulk\')">Bulk order</button>' +
+    '<button class="tbtn" onclick="go(\'cart\')">');
+};
+
+/* Bulk order: several products and quantities at once, then one order */
+S.bulk = S.bulk || {};
+const viewBase13 = view;
+view = function(){ return S.view === "bulk" ? bulkPage() : viewBase13(); };
+bulkPage = function(){
+  const q = (S.bulkQ || "").toLowerCase();
+  const list = S.products.filter(p => !q || p.name.toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q));
+  const n = Object.values(S.bulk).filter(x => x > 0).length;
+  return `<h2 class="ptitle">Bulk order</h2>
+    <p class="muted" style="margin-bottom:10px">Enter the quantity of each product you want, then add them all to your cart at once.</p>
+    <input class="f" placeholder="Search products" value="${esc(S.bulkQ || "")}" oninput="S.bulkQ=this.value;render()">
+    <div class="panel" style="padding:0;overflow:hidden">
+      ${list.map(p => `<div class="row" style="padding:12px 14px;margin:0">
+        <div style="flex:1;min-width:0"><b>${esc(p.name)}</b><div class="muted">${money(p.price)}${p.stock != null ? " · " + (p.stock === 0 ? "Out of stock" : p.stock + " left") : ""}</div></div>
+        <input type="number" min="0" max="${p.stock ?? 99}" value="${S.bulk[p.id] || 0}" ${p.stock === 0 ? "disabled" : ""}
+          oninput="S.bulk['${esc(p.id)}']=Math.max(0,Math.min(${p.stock ?? 99},parseInt(this.value||0,10)));document.getElementById('bulkCount').textContent=Object.values(S.bulk).filter(x=>x>0).length"
+          style="width:76px;margin:0">
+      </div>`).join("") || `<p class="empty">No products found.</p>`}
+    </div>
+    <button class="btn-y wide" style="margin-top:12px" onclick="bulkAdd()">Add to cart (<span id="bulkCount">${n}</span> products)</button>`;
+};
+bulkAdd = function(){
+  let added = 0;
+  Object.entries(S.bulk).forEach(([id, qty]) => {
+    const p = findP(id); if (!p || qty <= 0) return;
+    cart[id] = Math.min((cart[id] || 0) + qty, p.stock ?? 99); added++;
+  });
+  if (!added) return toast("Enter a quantity for at least one product");
+  saveCart(); S.bulk = {};
+  toast(`${added} product(s) added to cart`);
+  go("cart");
+};
+
+/* Plain greeting and welcome text (set by the owner in admin Settings) */
+const homeBase13 = home;
+home = function(){
+  const g = (S.pub && S.pub.greeting) || {};
+  const hr = new Date().getHours();
+  const part = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : hr < 21 ? "Good evening" : "Good night";
+  const name = S.profile && S.profile.name ? ", " + S.profile.name.split(" ")[0] : "";
+  const lines = [];
+  const hasTop = g.show !== false || g.welcome;
+  if (hasTop) lines.push(`<div style="margin:14px 0 0;background:linear-gradient(90deg,#1F2A44,#2C3E63);color:#fff;border-radius:12px;padding:16px 20px;border-left:6px solid #FFC914">
+    ${g.show !== false ? `<div style="font-size:20px;font-weight:800;letter-spacing:.3px">${part}${esc(name)} <span style="color:#FFC914">👋</span></div>` : ""}
+    ${g.welcome ? `<div style="margin-top:4px;font-size:15px;opacity:.92">${esc(g.text || "Welcome")}</div>` : ""}
+  </div>`);
+  const body = homeBase13().replace(/<div style="font-size:18px;font-weight:700;color:#1F2A44;margin:14px 0 0">[\s\S]*?👋<\/div>/, "");
+  return lines.join("") + body;
+};
+
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";
   b.textContent = "Error: " + e.message + (e.lineno ? " (line " + e.lineno + ")" : "");
