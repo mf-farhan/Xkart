@@ -228,6 +228,19 @@ html,body{overflow-x:hidden}
 .adslider .dots{justify-content:center;margin-top:8px}
 .adslider .dots i{background:#CBD5E1;width:9px;height:9px;cursor:pointer}
 .adslider .dots i.on{background:#1F2A44}
+body.dark{background:#0B1220;color:#E2E8F0}
+body.dark .card,body.dark .panel,body.dark .summary,body.dark .acard,body.dark .auth-card,body.dark .filters,body.dark .pwrap,body.dark .crow,body.dark .catcard,body.dark .features>div,body.dark .empty,body.dark .flash{background:#111827;border-color:#1F2937;color:#E2E8F0}
+body.dark h1,body.dark h2,body.dark h3,body.dark h4,body.dark .cbody h3{color:#F8FAFC}
+body.dark .muted,body.dark .muted *{color:#94A3B8}
+body.dark .f,body.dark select,body.dark input,body.dark textarea{background:#0F172A;color:#E2E8F0;border-color:#334155}
+body.dark .catstrip,body.dark .bottomnav{background:#111827;border-color:#1F2937}
+body.dark .bottomnav button{color:#94A3B8}
+body.dark .bottomnav button.on{color:#FFC914}
+body.dark .strip button{color:#E2E8F0}
+body.dark .btn-o{background:#111827;color:#E2E8F0;border-color:#475569}
+body.dark .card .btn-y,body.dark .btn-y{color:#1F2937}
+body.dark .stars{color:#FBBF24}
+body.dark .srow,body.dark .orow,body.dark .row{border-color:#1F2937}
 </style>
 </head>
 <body>
@@ -825,7 +838,7 @@ async function placeOrder(){
   const order = {
     id, uid: S.user.uid, status: "New", createdAt: new Date().toISOString(),
     payment: {method: "FarmPay QR", status: "Customer reports paid"},
-    customer: {name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+    customer: {dob: S.profile.dob || "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
                address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
     items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q})),
     total: items.reduce((a, {p, q}) => a + p.price * q, 0)
@@ -865,6 +878,7 @@ function accountPage(){
           <label>${esc(t("phone"))} <span class="muted">(or email above)</span></label><input class="f" name="phone" type="tel">
           <label>${esc(t("area"))}</label><input class="f" name="area">
           <div class="geo"><span id="sLoc">${esc(t("noLoc"))}</span><button type="button" class="btn-o" onclick="grabLoc()">${esc(t("useLoc"))}</button></div>
+          <label>Date of birth</label><input class="f" name="dob" type="date" max="2100-01-01">
           <label>${esc(t("pwMin"))}</label><input class="f" name="password" type="password" required minlength="6">
           ${err}<button class="btn-y wide">${esc(t("createAcc"))}</button>
         </form>`}
@@ -963,7 +977,7 @@ async function doSignUp(e){
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
     if (phone && normPhone(phone).length < 10) throw new Error("Enter a valid 10-digit phone number.");
     await AUTH.signUp({name: f.get("name").trim(), email, phone, area: (f.get("area") || "").trim(),
-                       password: f.get("password"), location: pendingLoc});
+                       password: f.get("password"), dob: f.get("dob") || "", location: pendingLoc});
     pendingLoc = null;
     toast(t("accCreated"));
   } catch (err){ S.err = err.message; render(); }
@@ -1050,9 +1064,9 @@ function grabLoc(){
   }, () => toast(t("locDenied")), {timeout: 10000});
 }
 
-AUTH.signUp = async function({name, email, phone, area, password, location}){
+AUTH.signUp = async function({name, email, phone, area, password, location, dob}){
   const login = loginFor(email, phone);
-  const profile = {name, email: email || "", phone: normPhone(phone), login, area: area || "", address: "",
+  const profile = {name, dob: dob || "", email: email || "", phone: normPhone(phone), login, area: area || "", address: "",
                    location: location || null, lang: S.lang, created: new Date().toISOString()};
   if (FB){
     const c = await fauth.createUserWithEmailAndPassword(login, password);
@@ -1106,9 +1120,9 @@ if (sb) {
 
   AUTH.onChange = cb => sb.auth.onAuthStateChange((_event, session) =>
     cb(session ? {uid: session.user.id, email: session.user.email} : null));
-  AUTH.signUp = async function({name, email, phone, area, password, location}){
+  AUTH.signUp = async function({name, email, phone, area, password, location, dob}){
     const login = loginFor(email, phone);
-    const profile = {name, email: email || "", phone: normPhone(phone), login, area: area || "", address: "",
+    const profile = {name, dob: dob || "", email: email || "", phone: normPhone(phone), login, area: area || "", address: "",
                      location: location || null, lang: S.lang, created: new Date().toISOString()};
     const {data, error} = await sb.auth.signUp({email: login, password});
     if (error) throw new Error(error.message);
@@ -1186,7 +1200,7 @@ if (sb) {
       id, uid: S.user.uid, status: "New", createdAt: new Date().toISOString(),
       payment: upi ? {method: "UPI", status: "Screenshot uploaded", proof: S.proofPath}
                    : {method: "Cash on delivery", status: "Pay on delivery"},
-      customer: {name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+      customer: {dob: S.profile.dob || "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
                  address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
       items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q})),
       total: items.reduce((a, {p, q}) => a + p.price * q, 0)
@@ -1424,7 +1438,7 @@ if (sb) {
       id, uid: S.user.uid, createdAt: new Date().toISOString(), coupon: S.coupon || null,
       payment: upi ? {method: "UPI", status: "Screenshot uploaded", proof: S.proofPath}
                    : {method: "Cash on delivery", status: "Pay on delivery"},
-      customer: {name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+      customer: {dob: S.profile.dob || "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
                  address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
       items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q}))
     };
@@ -1730,6 +1744,7 @@ accountPage = function(){
       <div class="panel"><h3>My details</h3>
         <p><b>Name:</b> ${esc(p.name || "")}</p>
         <p><b>Phone:</b> ${esc(p.phone || "-")}</p>
+        <p><b>Date of birth:</b> ${esc(p.dob || "-")}</p>
         <p><b>Email:</b> ${esc(p.email || "-")}</p>
       </div>
       <div class="panel"><h3>${esc(t("myOrders"))}</h3>${ordersPanel()}</div>
@@ -1847,7 +1862,7 @@ placeOrder = async function(){
     id, uid: S.user.uid, createdAt: new Date().toISOString(), coupon: S.coupon || null,
     payment: upi ? {method: "UPI", status: "Awaiting verification", proof: S.proofPath, utr: S.utr}
                  : {method: "Cash on delivery", status: "Pay on delivery"},
-    customer: {name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+    customer: {dob: S.profile.dob || "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
                address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
     items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q}))
   };
@@ -2004,7 +2019,7 @@ placeOrder = async function(){
     id, uid: S.user.uid, createdAt: new Date().toISOString(), coupon: S.coupon || null,
     payment: upi ? {method: "UPI", status: "Awaiting verification", proof: S.proofPath, utr: S.utr}
                  : {method: "Cash on delivery", status: "Pay on delivery"},
-    customer: {name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+    customer: {dob: S.profile.dob || "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
                address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
     items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q}))
   };
@@ -2071,7 +2086,7 @@ settingsPage = function(){
 saveDetails = async function(e){
   e.preventDefault();
   const f = e.target.elements;
-  const data = {name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim()};
+  const data = {name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(), dob: f.dob ? f.dob.value : (S.profile && S.profile.dob) || ""};
   try { await AUTH.saveProfile(S.user.uid, data); }
   catch (err){ return alert(err.message); }
   S.profile = {...(S.profile || {}), ...data};
@@ -2280,6 +2295,169 @@ function askConfirm(message, onOk){
 }
 
 askSignOut = () => askConfirm("Do you want to sign out?", () => doSignOut());
+
+
+/* ---- Greeting at the top of the home page (morning, afternoon, evening, night) ---- */
+const homeBeforeGreeting = home;
+home = function(){
+  const hr = new Date().getHours();
+  const part = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : hr < 21 ? "Good evening" : "Good night";
+  const name = S.profile && S.profile.name ? ", " + S.profile.name.split(" ")[0] : "";
+  return `<div style="font-size:18px;font-weight:700;color:#1F2A44;margin:14px 0 0">${part}${esc(name)} 👋</div>` + homeBeforeGreeting();
+};
+
+
+/* ===================== Round 12: date of birth, shopping features, dark mode, support ===================== */
+const bday = () => S.profile && S.profile.dob ? S.profile.dob : "";
+const isBirthdayToday = () => { const d = bday(); if (!d) return false; const b = new Date(d), n = new Date(); return b.getDate() === n.getDate() && b.getMonth() === n.getMonth(); };
+const inWindow = b => { const now = Date.now(); return (!b.start || now >= Date.parse(b.start)) && (!b.end || now <= Date.parse(b.end)); };
+
+/* Date of birth in the settings details, and on the account page (already in the account details) */
+const settingsBase12 = settingsPage;
+settingsPage = function(){
+  let h = settingsBase12();
+  const p = S.profile || {};
+  h = h.replace('<label>Contact email</label>', '<label>Date of birth</label><input class="f" name="dob" type="date" value="' + esc(p.dob || "") + '">\n        <label>Contact email</label>');
+  h = h.replace('<h3>Account details</h3>', '<h3>Account details</h3><p class="muted">Date of birth: ' + esc(p.dob || "-") + '</p>');
+  if (S.user) h = h.replace('<h2 class="ptitle">', '<h2 class="ptitle">');   // (no-op anchor)
+  const dark = localStorage.getItem("xk_dark") === "1";
+  const display = `<div class="panel"><h3>Display</h3>
+    <button class="btn-o wide" onclick="toggleDark()">Dark mode: ${dark ? "On" : "Off"}</button></div>`;
+  return h.replace('<div class="panel"><h3>' + esc(t("location")) + '</h3>', display + '<div class="panel"><h3>' + esc(t("location")) + '</h3>');
+};
+saveDetails = async function(e){
+  e.preventDefault();
+  const f = e.target.elements;
+  const data = {name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(),
+                dob: f.dob ? f.dob.value : (S.profile && S.profile.dob) || ""};
+  try { await AUTH.saveProfile(S.user.uid, data); }
+  catch (err){ return alert(err.message); }
+  S.profile = {...(S.profile || {}), ...data};
+  S.detEdit = false; S.flash = "Details saved.";
+  render();
+};
+toggleDark = function(){
+  const on = !document.body.classList.contains("dark");
+  document.body.classList.toggle("dark", on);
+  localStorage.setItem("xk_dark", on ? "1" : "0");
+  render();
+};
+if (localStorage.getItem("xk_dark") === "1") document.body.classList.add("dark");
+
+/* Free delivery progress bar in the cart */
+const cartBase12 = cartPage;
+cartPage = function(){
+  const h = cartBase12();
+  const th = (S.pub.delivery || {}).freeAbove || 0;
+  if (!th) return h;
+  const sub = Object.entries(cart).reduce((a, [id, q]) => a + ((findP(id) || {}).price || 0) * q, 0);
+  const left = th - sub;
+  const bar = left > 0
+    ? `<div class="srow" style="flex-direction:column;align-items:stretch;gap:6px"><span>Add ${money(left)} more for free delivery</span>
+        <div style="height:8px;background:#E2E8F0;border-radius:6px;overflow:hidden"><div style="height:100%;width:${Math.min(100, sub / th * 100)}%;background:#FFC914"></div></div></div>`
+    : `<div class="srow"><span style="color:var(--green);font-weight:700">Free delivery unlocked</span></div>`;
+  return h.replace('<div class="srow"><span>Delivery</span>', bar + '<div class="srow"><span>Delivery</span>');
+};
+
+/* "Only N left" on product cards */
+const cardBase12 = card;
+card = function(p){
+  const h = cardBase12(p);
+  return p.stock > 0 && p.stock <= 5 ? h.replace(`· ${p.stock} left</div>`, `· Only ${p.stock} left</div>`) : h;
+};
+
+/* Recently viewed */
+const goBase12 = go;
+go = function(v, opts = {}){
+  if (v === "product" && opts.pid){
+    const r = JSON.parse(localStorage.getItem("xk_recent") || "[]").filter(x => x !== opts.pid);
+    r.unshift(opts.pid);
+    localStorage.setItem("xk_recent", JSON.stringify(r.slice(0, 8)));
+  }
+  goBase12(v, opts);
+};
+const recentHtml = () => {
+  const ids = JSON.parse(localStorage.getItem("xk_recent") || "[]");
+  const list = ids.map(findP).filter(Boolean);
+  return list.length ? `<div class="block"><h2>Recently viewed</h2><div class="hscroll">${list.map(card).join("")}</div></div>` : "";
+};
+
+/* Home: birthday message, recently viewed, banners with dates */
+const homeBase12 = home;
+home = function(){
+  const bd = isBirthdayToday()
+    ? `<div class="flash" style="margin-top:14px">🎂 Happy birthday${S.profile && S.profile.name ? ", " + esc(S.profile.name.split(" ")[0]) : ""}!${S.pub.birthdayCode ? ` Use the code <b>${esc(S.pub.birthdayCode)}</b> at checkout.` : ""}</div>`
+    : "";
+  return bd + homeBase12() + recentHtml();
+};
+
+/* Banners: only the ones whose dates are current, with a countdown when they end */
+const lcBase12 = loadCatalog;
+loadCatalog = async function(){
+  await lcBase12();
+  S.banners = (S.banners || []).filter(inWindow);
+  render();
+};
+const paintHeroBase12 = paintHero;
+paintHero = function(){
+  paintHeroBase12();
+  const el = $("hero"); if (!el || !S.banners.length) return;
+  const b = S.banners[S.bi % S.banners.length];
+  if (b && b.end) el.insertAdjacentHTML("beforeend", `<div class="cd" data-end="${esc(b.end)}" style="font-size:13px;opacity:.9"></div>`);
+  updateCountdowns();
+};
+const updateCountdowns = () => document.querySelectorAll(".cd").forEach(c => {
+  const ms = Date.parse(c.dataset.end) - Date.now();
+  if (ms <= 0){ c.textContent = "This offer has ended"; return; }
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+  c.textContent = `Ends in ${d}d ${h}h ${m}m`;
+});
+setInterval(updateCountdowns, 30000);
+
+/* Account: order again, rate delivered orders */
+const accountBase12 = accountPage;
+accountPage = function(){
+  const h = accountBase12();
+  if (!S.user) return h;
+  const delivered = S.orders.filter(o => o.status === "Delivered");
+  const again = delivered.slice(0, 3).map(o => `<div class="orow"><div><b>${esc(o.id)}</b><div class="muted">${(o.items || []).map(i => esc(i.name) + " × " + i.qty).join(", ")}</div></div>
+      <button class="btn-y" onclick="reorder('${esc(o.id)}')">Order again</button></div>`).join("");
+  const toRate = delivered.filter(o => !o.rating);
+  const rate = toRate.map(o => `<div style="border-bottom:1px solid var(--line);padding:10px 0">
+      <b>${esc(o.id)}</b>
+      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
+        <select class="f" id="rs_${esc(o.id)}" style="margin:0;width:auto"><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select>
+        <input class="f" id="rt_${esc(o.id)}" placeholder="How was it? (optional)" style="margin:0;flex:1;min-width:160px">
+        <button class="btn-y" onclick="rateOrder('${esc(o.id)}')">Send</button></div></div>`).join("");
+  const panel = `${again ? `<div class="panel"><h3>Order again</h3>${again}</div>` : ""}
+    ${rate ? `<div class="panel"><h3>Rate your delivered orders</h3>${rate}</div>` : ""}`;
+  const i = h.lastIndexOf("</section>");
+  return h.slice(0, i) + panel + h.slice(i);
+};
+reorder = function(id){
+  const o = S.orders.find(x => x.id === id); if (!o) return;
+  (o.items || []).forEach(i => { const p = findP(i.id); if (p && p.stock !== 0) cart[i.id] = Math.min((cart[i.id] || 0) + i.qty, p.stock ?? 99); });
+  saveCart(); toast("Items added to your cart"); go("cart");
+};
+rateOrder = async function(id){
+  const stars = +document.getElementById("rs_" + id).value;
+  const text = document.getElementById("rt_" + id).value.trim();
+  const {error} = await sb.rpc("rate_order", {p_id: id, p_stars: stars, p_text: text});
+  if (error) return alert(error.message);
+  S.orders = await DB.listWhere("orders", "uid", S.user.uid);
+  toast("Thank you for rating");
+  render();
+};
+
+/* Store support (WhatsApp) button, set by the owner */
+const footerBase12 = footer;
+footer = function(){
+  const wa = S.pub.supportWA
+    ? `<a href="${esc(S.pub.supportWA)}" target="_blank" rel="noopener" aria-label="WhatsApp support"
+        style="position:fixed;right:14px;bottom:86px;background:#25D366;color:#fff;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 12px rgba(0,0,0,.2);z-index:40;text-decoration:none">💬</a>`
+    : "";
+  return footerBase12() + wa;
+};
 
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";

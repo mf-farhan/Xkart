@@ -1807,6 +1807,151 @@ if (sb) {
   window.addEventListener("beforeunload", e => { if (window.__uploading) { e.preventDefault(); e.returnValue = ""; } });
 }
 
+
+/* ===================== Round 12: date of birth, delivery ratings, banner dates, store settings ===================== */
+if (sb) {
+  const ageOf = dob => dob ? Math.floor((Date.now() - Date.parse(dob)) / 31557600000) : null;
+  const fmtDob = dob => dob ? `${dob}${ageOf(dob) !== null ? " (" + ageOf(dob) + " yrs)" : ""}` : "-";
+  const STAT = ["All", "New", "Confirmed", "Packed", "Shipped", "Delivered", "Cancelled"];
+
+  /* Customers: date of birth, age, and the 18+ count */
+  viewCustomers = function(){
+    const users = D.users || [];
+    const adults = users.filter(u => (ageOf(u.dob) || 0) >= 18).length;
+    return `<div class="stats">
+        <div class="stat"><b>${users.length}</b><span>Customers</span></div>
+        <div class="stat"><b>${adults}</b><span>Aged 18 and above</span></div>
+        <div class="stat"><b>${users.filter(u => !u.dob).length}</b><span>No date of birth yet</span></div></div>
+      <div class="card"><h3>Customers</h3><div class="scroll"><table>
+        <tr><th>Name</th><th>Email</th><th>Phone</th><th>Date of birth</th><th>Address</th><th>Map</th></tr>
+        ${users.map(u => `<tr>
+          <td><b>${esc(u.name || "")}</b>${(ageOf(u.dob) || 0) >= 18 ? ` <span class="tag">18+</span>` : ""}</td>
+          <td>${esc(u.email || "-")}</td><td>${esc(u.phone || "-")}</td><td>${esc(fmtDob(u.dob))}</td>
+          <td>${esc(u.address || "-")}${u.area ? `<div class="muted">${esc(u.area)}</div>` : ""}</td>
+          <td>${u.location ? `<a target="_blank" href="https://maps.google.com/?q=${u.location.lat},${u.location.lng}">Map</a>` : "-"}</td></tr>`).join("")
+          || `<tr><td colspan="6" class="muted">No customers yet.</td></tr>`}
+      </table></div></div>`;
+  };
+
+  /* Orders: tabs, date of birth, rating from the customer */
+  viewOrders = function(){
+    const all = D.orders || [];
+    const cur = D.orderTab || "All";
+    const count = s => s === "All" ? all.length : all.filter(o => o.status === s).length;
+    const tabs = `<div class="card" style="overflow-x:auto;padding:12px"><div style="display:flex;gap:6px;flex-wrap:nowrap">
+      ${STAT.map(s => `<button class="btn ${s === cur ? "y" : "o"}" style="white-space:nowrap" onclick="D.orderTab='${s}';paint()">${s} (${count(s)})</button>`).join("")}
+      </div></div>`;
+    const list = cur === "All" ? all : all.filter(o => o.status === cur);
+    if (!list.length) return tabs + `<div class="card"><p class="muted">No orders in this status.</p></div>`;
+    return tabs + list.map(o => {
+      const c = o.customer || {}, pay = o.payment || {}, r = o.rating;
+      const digits = String(c.phone || "").replace(/\D/g, "");
+      const wa = digits ? (digits.length === 10 ? "91" + digits : digits) : "";
+      const msg = encodeURIComponent(`Hello ${c.name || ""}, this is Xkart about your order ${o.id}.`);
+      const needsPaid = pay.method === "UPI" && pay.status !== "Payment received";
+      return `<div class="order">
+        <div class="row"><div><b>${esc(o.id)}</b> <span class="tag">${esc(o.status)}</span>
+          <div class="muted">${new Date(o.createdAt).toLocaleString()} · Payment: ${esc(pay.method || "-")}, ${esc(pay.status || "-")}</div>
+          ${pay.utr ? `<div style="margin-top:4px">UTR: <b>${esc(pay.utr)}</b></div>` : ""}</div>
+          <b>${money(o.total)}</b></div>
+        <div style="margin:8px 0;font-size:14px">
+          ${esc(c.name || "")} · ${esc(c.phone || "")} ${c.email ? "· " + esc(c.email) : ""}<br>
+          <span class="muted">Date of birth: ${esc(fmtDob(c.dob))}</span><br>
+          ${esc(c.address || "")}
+          ${c.location ? `<br><a target="_blank" href="https://maps.google.com/?q=${c.location.lat},${c.location.lng}">Open location on map</a>` : ""}</div>
+        <div style="font-size:14px">${(o.items || []).map(i => `${esc(i.name)} × ${i.qty}`).join("<br>")}</div>
+        ${r ? `<div style="margin-top:6px;font-size:14px">Customer rating: <span class="stars">${"★".repeat(r.stars || 0)}</span> ${r.text ? "· " + esc(r.text) : ""}</div>` : ""}
+        <div class="acts">
+          <select onchange="setStatus('${esc(o.id)}',this.value)">${STATUSES.map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select>
+          ${needsPaid ? `<button class="btn y" onclick="markPaid('${esc(o.id)}')">Payment received</button>` : ""}
+          ${pay.proof ? `<a class="btn o" data-proof="${esc(pay.proof)}" href="#" target="_blank">View payment screenshot</a>` : ""}
+          <button class="btn o" onclick="downloadInvoice('${esc(o.id)}')">Invoice</button>
+          ${wa ? `<a class="btn o" target="_blank" href="https://wa.me/${wa}?text=${msg}">WhatsApp customer</a>` : ""}
+        </div></div>`;
+    }).join("");
+  };
+
+  /* Banners: start and end dates (seasonal banners and offers with a countdown) */
+  const local = iso => iso ? new Date(iso).toISOString().slice(0, 16) : "";
+  viewBanners = function(){
+    const ed = D.bannerEdit ? D.banners.find(b => b.id === D.bannerEdit) : null;
+    return `<div class="card"><h3>${ed ? "Edit banner" : "Add banner"}</h3>
+      <form onsubmit="addBanner(event)">
+        <div class="g2">
+          <div><label>Title *</label><input class="f" name="title" required value="${esc(ed ? ed.title || "" : "")}"></div>
+          <div><label>Button text</label><input class="f" name="btn" value="${esc(ed ? ed.btn || "Shop now" : "Shop now")}"></div>
+        </div>
+        <label>Text</label><input class="f" name="text" value="${esc(ed ? ed.text || "" : "")}">
+        <div class="g3">
+          <div><label>Button links to</label><select class="f" name="cat">
+            <option value="all">All products</option>
+            ${D.categories.map(c => `<option value="${esc(c.id)}" ${ed && ed.cat === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
+          <div><label>Background</label><input class="f" name="bg" type="color" value="${esc(ed ? ed.bg || "#1F2A44" : "#1F2A44")}"></div>
+          <div><label>Text colour</label><input class="f" name="fg" type="color" value="${esc(ed ? ed.fg || "#FFFFFF" : "#FFFFFF")}"></div>
+        </div>
+        <div class="g2">
+          <div><label>Show from (optional)</label><input class="f" name="start" type="datetime-local" value="${local(ed && ed.start)}"></div>
+          <div><label>Show until (optional, shows a countdown)</label><input class="f" name="end" type="datetime-local" value="${local(ed && ed.end)}"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn y" type="submit">${ed ? "Save changes" : "Add banner"}</button>
+          ${ed ? `<button class="btn o" type="button" onclick="D.bannerEdit=null;paint()">Cancel</button>` : ""}
+        </div>
+      </form></div>
+      <div class="card"><h3>Banners (${D.banners.length})</h3>
+        ${D.banners.map(b => `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <div style="flex:1;min-width:180px;padding:12px 14px;border-radius:8px;background:${esc(b.bg)};color:${esc(b.fg)}">
+            <b>${esc(b.title)}</b><div style="font-size:13px;opacity:.9">${esc(b.text || "")}</div>
+            ${b.start || b.end ? `<div style="font-size:12px;opacity:.85">${b.start ? "From " + esc(new Date(b.start).toLocaleString()) : ""} ${b.end ? "· Until " + esc(new Date(b.end).toLocaleString()) : ""}</div>` : ""}</div>
+          <div style="white-space:nowrap"><span class="tag ${b.active === false ? "off" : ""}">${b.active === false ? "Hidden" : "Live"}</span>
+            <button class="btn o" onclick="D.bannerEdit='${esc(b.id)}';paint();window.scrollTo(0,0)">Edit</button>
+            <button class="btn o" onclick="toggleBanner('${esc(b.id)}')">${b.active === false ? "Show" : "Hide"}</button>
+            <button class="btn d" onclick="armed(this,()=>removeBanner('${esc(b.id)}'))">Delete</button></div>
+        </div>`).join("") || `<p class="muted">No banners yet.</p>`}
+      </div>`;
+  };
+  addBanner = async function(ev){
+    ev.preventDefault();
+    const f = ev.target.elements;
+    const iso = v => v ? new Date(v).toISOString() : null;
+    const data = {title: f.title.value.trim(), text: f.text.value.trim(), btn: f.btn.value.trim() || "Shop now",
+                  cat: f.cat.value, bg: f.bg.value, fg: f.fg.value, start: iso(f.start.value), end: iso(f.end.value)};
+    try {
+      if (D.bannerEdit){
+        const cur = D.banners.find(b => b.id === D.bannerEdit);
+        await DB.set("banners", D.bannerEdit, {...data, active: cur ? cur.active !== false : true});
+        D.bannerEdit = null; flash("Banner updated.", true);
+      } else {
+        await DB.set("banners", uid("b"), {...data, active: true});
+        flash("Banner added.", true);
+      }
+    } catch (e){ return flash("Could not save banner: " + e.message, false); }
+    await loadAll();
+  };
+
+  /* Settings: birthday code and the WhatsApp support link */
+  const settingsBase12 = viewSettings;
+  viewSettings = function(){
+    const p = D.pub || {};
+    return settingsBase12() + `<div class="card"><h3>Customer features</h3>
+      <form onsubmit="saveFeatures(event)">
+        <label>WhatsApp support link (shown as a button on the store)</label>
+        <input class="f" name="supportWA" placeholder="https://wa.me/91XXXXXXXXXX" value="${esc(p.supportWA || "")}">
+        <label>Birthday coupon code (shown to customers on their birthday)</label>
+        <input class="f" name="birthdayCode" placeholder="BDAY10" value="${esc(p.birthdayCode || "")}">
+        <button class="btn y" type="submit">Save</button>
+      </form></div>`;
+  };
+  saveFeatures = async function(ev){
+    ev.preventDefault();
+    const f = ev.target.elements;
+    try { await DB.setConfig("public", {supportWA: f.supportWA.value.trim(), birthdayCode: f.birthdayCode.value.trim().toUpperCase()}); }
+    catch (e){ return flash("Could not save: " + e.message, false); }
+    flash("Customer features saved.", true);
+    await loadAll();
+  };
+}
+
 </script>
 </body>
 </html>
