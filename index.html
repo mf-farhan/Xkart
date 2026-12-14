@@ -841,7 +841,7 @@ async function placeOrder(){
   const order = {
     id, uid: S.user.uid, status: "New", createdAt: new Date().toISOString(),
     payment: {method: "FarmPay QR", status: "Customer reports paid"},
-    customer: {dob: S.profile.dob || "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+    customer: {dob: S.profile.dob || "", giftNote: S.isGift ? (S.giftNote || "") : "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
                address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
     items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q})),
     total: items.reduce((a, {p, q}) => a + p.price * q, 0)
@@ -850,8 +850,8 @@ async function placeOrder(){
   catch (e){ alert(e.message); return; }
   cart = {}; saveCart();
   S.orders = [order, ...S.orders];
-  S.flash = `${t("orderPlaced")} (${id})`;
-  go("account");
+  S.lastOrderId = id; S.isGift = false; S.giftNote = "";
+  go("thanks");
 }
 
 /* =========================================================
@@ -1069,7 +1069,7 @@ function grabLoc(){
 
 AUTH.signUp = async function({name, email, phone, area, password, location, dob}){
   const login = loginFor(email, phone);
-  const profile = {name, dob: dob || "", email: email || "", phone: normPhone(phone), login, area: area || "", address: "",
+  const profile = {name, dob: dob || "", referredBy: localStorage.getItem("xk_ref") || "", email: email || "", phone: normPhone(phone), login, area: area || "", address: "",
                    location: location || null, lang: S.lang, created: new Date().toISOString()};
   if (FB){
     const c = await fauth.createUserWithEmailAndPassword(login, password);
@@ -1125,7 +1125,7 @@ if (sb) {
     cb(session ? {uid: session.user.id, email: session.user.email} : null));
   AUTH.signUp = async function({name, email, phone, area, password, location, dob}){
     const login = loginFor(email, phone);
-    const profile = {name, dob: dob || "", email: email || "", phone: normPhone(phone), login, area: area || "", address: "",
+    const profile = {name, dob: dob || "", referredBy: localStorage.getItem("xk_ref") || "", email: email || "", phone: normPhone(phone), login, area: area || "", address: "",
                      location: location || null, lang: S.lang, created: new Date().toISOString()};
     const {data, error} = await sb.auth.signUp({email: login, password});
     if (error) throw new Error(error.message);
@@ -1203,7 +1203,7 @@ if (sb) {
       id, uid: S.user.uid, status: "New", createdAt: new Date().toISOString(),
       payment: upi ? {method: "UPI", status: "Screenshot uploaded", proof: S.proofPath}
                    : {method: "Cash on delivery", status: "Pay on delivery"},
-      customer: {dob: S.profile.dob || "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+      customer: {dob: S.profile.dob || "", giftNote: S.isGift ? (S.giftNote || "") : "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
                  address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
       items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q})),
       total: items.reduce((a, {p, q}) => a + p.price * q, 0)
@@ -1441,7 +1441,7 @@ if (sb) {
       id, uid: S.user.uid, createdAt: new Date().toISOString(), coupon: S.coupon || null,
       payment: upi ? {method: "UPI", status: "Screenshot uploaded", proof: S.proofPath}
                    : {method: "Cash on delivery", status: "Pay on delivery"},
-      customer: {dob: S.profile.dob || "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+      customer: {dob: S.profile.dob || "", giftNote: S.isGift ? (S.giftNote || "") : "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
                  address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
       items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q}))
     };
@@ -1865,7 +1865,7 @@ placeOrder = async function(){
     id, uid: S.user.uid, createdAt: new Date().toISOString(), coupon: S.coupon || null,
     payment: upi ? {method: "UPI", status: "Awaiting verification", proof: S.proofPath, utr: S.utr}
                  : {method: "Cash on delivery", status: "Pay on delivery"},
-    customer: {dob: S.profile.dob || "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+    customer: {dob: S.profile.dob || "", giftNote: S.isGift ? (S.giftNote || "") : "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
                address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
     items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q}))
   };
@@ -1877,8 +1877,8 @@ placeOrder = async function(){
   S.payMethod = "cod"; S.proofPath = null; S.utr = "";
   await refreshProducts(true);
   S.orders = await DB.listWhere("orders", "uid", S.user.uid);
-  S.flash = `${t("orderPlaced")} (${id})`;
-  go("account");
+  S.lastOrderId = id; S.isGift = false; S.giftNote = "";
+  go("thanks");
 };
 
 /* Settings: language, details (name, email, phone, area, address, password, location), log out */
@@ -2022,7 +2022,7 @@ placeOrder = async function(){
     id, uid: S.user.uid, createdAt: new Date().toISOString(), coupon: S.coupon || null,
     payment: upi ? {method: "UPI", status: "Awaiting verification", proof: S.proofPath, utr: S.utr}
                  : {method: "Cash on delivery", status: "Pay on delivery"},
-    customer: {dob: S.profile.dob || "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
+    customer: {dob: S.profile.dob || "", giftNote: S.isGift ? (S.giftNote || "") : "", name: S.profile.name, email: S.profile.email || "", phone: S.profile.phone || "",
                address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
     items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q}))
   };
@@ -2034,8 +2034,8 @@ placeOrder = async function(){
   S.payMethod = "cod"; S.proofPath = null; S.utr = "";
   await refreshProducts(true);
   S.orders = await DB.listWhere("orders", "uid", S.user.uid);
-  S.flash = `${t("orderPlaced")} (${id})`;
-  go("account");
+  S.lastOrderId = id; S.isGift = false; S.giftNote = "";
+  go("thanks");
 };
 
 /* Settings page (one complete definition): language, account details (on request), location, logout */
@@ -2649,6 +2649,271 @@ saveDetails = async function(e){
 };
 
 /* Dark theme: buttons that are black or grey become white */
+
+
+/* ===================== Round 16: the 20 features ===================== */
+/* Links that open straight into a product, a shared wishlist, or a referral */
+const qp16 = new URLSearchParams(location.search);
+if (qp16.get("ref")) localStorage.setItem("xk_ref", qp16.get("ref"));
+if (qp16.get("wish")) { S.sharedWish = qp16.get("wish").split(",").filter(Boolean); S.view = "wish"; }
+if (qp16.get("p")) { S.pid = qp16.get("p"); S.view = "product"; }
+
+/* Pages: thank you, order tracking */
+const viewBase16 = view;
+view = function(){
+  if (S.view === "thanks") return thanksPage();
+  if (S.view === "track") return trackPage();
+  return viewBase16();
+};
+thanksPage = function(){
+  const o = (S.orders || []).find(x => x.id === S.lastOrderId);
+  const first = S.profile && S.profile.name ? ", " + esc(S.profile.name.split(" ")[0]) : "";
+  return `<div class="card" style="text-align:center;padding:30px 18px;margin-top:18px">
+    <div style="width:64px;height:64px;border-radius:50%;background:#FFC914;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900">✓</div>
+    <h2>Thank you${first}!</h2>
+    <p class="muted" style="margin:8px 0">Your order <b>${esc(S.lastOrderId || "")}</b> is placed. We will confirm it by email.</p>
+    ${o ? `<p>Total: <b>${money(o.total)}</b></p>` : ""}
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">
+      ${o ? `<button class="btn-o" onclick="downloadInvoice('${esc(o.id)}')">Download invoice</button>` : ""}
+      <button class="btn-y" onclick="go('account')">View my orders</button>
+      <button class="btn-o" onclick="go('home')">Continue shopping</button>
+    </div></div>`;
+};
+trackPage = function(){
+  return `<h2 class="ptitle" style="margin-top:18px">Track your order</h2>
+    <div class="card"><p class="muted" style="margin-bottom:8px">Enter the order number you received (for example XK12345678).</p>
+      <div style="display:flex;gap:8px"><input class="f" id="trackId" placeholder="Order number" style="margin:0">
+      <button class="btn-y" onclick="trackOrder()">Track</button></div>
+      <div id="trackRes" style="margin-top:14px"></div></div>`;
+};
+trackOrder = async function(){
+  const id = (document.getElementById("trackId").value || "").trim();
+  const out = document.getElementById("trackRes");
+  if (!id) return;
+  const {data, error} = await sb.rpc("track_order", {p_id: id});
+  if (error || !data){ out.innerHTML = `<p class="err">No order found with this number.</p>`; return; }
+  const steps = ["New", "Confirmed", "Packed", "Shipped", "Delivered"];
+  const at = steps.indexOf(data.status);
+  out.innerHTML = data.status === "Cancelled"
+    ? `<p class="err">This order was cancelled.</p>`
+    : `<div style="display:flex;justify-content:space-between;gap:4px">${steps.map((s, i) =>
+        `<div style="flex:1;text-align:center;font-size:12px"><div style="width:26px;height:26px;margin:0 auto;border-radius:50%;background:${i <= at ? "#FFC914" : "#E2E8F0"};line-height:26px;font-weight:700">${i + 1}</div>${s}</div>`).join("")}</div>
+       <p class="muted" style="margin-top:12px">Order <b>${esc(data.id)}</b> · ${data.items} item(s) · ${money(data.total)}</p>`;
+};
+const footerBase16 = footer;
+footer = function(){
+  return footerBase16().replace('<div class="copy">', '<p style="text-align:center;margin:0 0 10px"><a style="cursor:pointer;color:#FFC914" onclick="go(\'track\')">Track your order</a></p><div class="copy">');
+};
+
+/* Checkout: gift option */
+const checkoutBase16 = checkoutBox;
+checkoutBox = function(){
+  const h = checkoutBase16();
+  if (!S.user) return h;
+  return `<div style="margin-bottom:10px"><label class="check"><input type="checkbox" ${S.isGift ? "checked" : ""} onchange="S.isGift=this.checked;render()"> This order is a gift</label>
+    ${S.isGift ? `<textarea class="f" rows="2" placeholder="Gift message (optional)" oninput="S.giftNote=this.value">${esc(S.giftNote || "")}</textarea>` : ""}</div>` + h;
+};
+
+/* Search: suggestions, popular searches */
+const headerBase16 = header;
+header = function(){
+  const names = [...S.products.map(p => p.name), ...S.cats.map(c => c.name)];
+  return headerBase16().replace('<input id="q"', '<input id="q" list="qlist"')
+    .replace('</div></header>', `<datalist id="qlist">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist></div></header>`);
+};
+doSearch = function(e){
+  e.preventDefault();
+  const q = $("q").value.trim();
+  if (q){
+    const r = JSON.parse(localStorage.getItem("xk_searches") || "[]").filter(x => x !== q);
+    r.unshift(q); localStorage.setItem("xk_searches", JSON.stringify(r.slice(0, 6)));
+  }
+  go("category", {catId: "all", q});
+};
+const popularChips = () => {
+  const r = JSON.parse(localStorage.getItem("xk_searches") || "[]");
+  return r.length ? `<div class="chips" style="padding:0 0 4px"><span class="muted" style="align-self:center">Recent searches:</span>${r.map(q =>
+    `<button class="chip" onclick="go('category',{catId:'all',q:'${esc(q)}'})">${esc(q)}</button>`).join("")}</div>` : "";
+};
+
+/* Home: skeleton while loading, new arrivals, top rated, popular searches */
+const homeBase16 = home;
+home = function(){
+  if (S.loading && !S.products.length){
+    return `<div class="grid" style="margin-top:18px">${[...Array(6)].map(() =>
+      `<div class="card" style="height:250px;background:linear-gradient(90deg,#E5E7EB 25%,#F3F4F6 37%,#E5E7EB 63%);background-size:400% 100%;animation:sk16 1.4s ease infinite"></div>`).join("")}</div>`;
+  }
+  const num = p => parseInt(String(p.id).replace(/\D/g, ""), 10) || 0;
+  const arrivals = [...S.products].sort((a, b) => num(b) - num(a)).slice(0, 8);
+  const top = [...S.products].filter(p => (p.rating || 0) >= 4).sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 8);
+  const block = (title, list) => list.length ? `<div class="block"><h2>${title}</h2><div class="hscroll">${list.map(card).join("")}</div></div>` : "";
+  return popularChips() + homeBase16() + block("New arrivals", arrivals) + block("Top rated", top);
+};
+
+/* Product page: several photos with zoom, the description in the chosen language, QR code, more from the category */
+const productBase16 = productPage;
+productPage = function(){
+  const p = findP(S.pid);
+  let h = productBase16();
+  if (!p) return h;
+  const photos = [p.image, ...(Array.isArray(p.images) ? p.images : [])].filter(Boolean);
+  if (photos.length > 1){
+    h = h.replace(`<div class="pimg"><img src="${esc(p.image)}" alt="${esc(p.name)}"></div>`,
+      `<div class="pimg"><img id="pmain" src="${esc(photos[0])}" alt="${esc(p.name)}" onclick="zoomImg(this.src)" style="cursor:zoom-in">
+        <div style="display:flex;gap:6px;margin-top:8px;overflow-x:auto">${photos.map(u =>
+          `<img src="${esc(u)}" onclick="document.getElementById('pmain').src=this.src" style="width:60px;height:60px;object-fit:contain;border:1px solid var(--line);border-radius:6px;cursor:pointer;background:#fff">`).join("")}</div></div>`);
+  } else {
+    h = h.replace(`<div class="pimg"><img src="${esc(p.image)}" alt="${esc(p.name)}"></div>`,
+      `<div class="pimg"><img src="${esc(p.image)}" alt="${esc(p.name)}" onclick="zoomImg(this.src)" style="cursor:zoom-in"></div>`);
+  }
+  const loc = p["description_" + S.lang];
+  if (loc) h = h.replace('<p class="desc">' + esc(p.description || t("noDesc")) + '</p>', '<p class="desc">' + esc(loc) + '</p>');
+  const link = `${location.origin}${location.pathname}?p=${encodeURIComponent(p.id)}`;
+  const more = S.products.filter(x => x.id !== p.id && x.category === p.category).slice(0, 8);
+  return h + `<div class="block" style="display:grid;gap:14px">
+      <div class="card" style="text-align:center"><b>Share this product</b>
+        <img alt="QR code" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(link)}" style="display:block;margin:8px auto;width:150px;height:150px">
+        <button class="btn-o" onclick="copyText('${esc(link)}')">Copy link</button></div>
+      ${more.length ? `<div><h2>More in this category</h2><div class="hscroll">${more.map(card).join("")}</div></div>` : ""}
+    </div>`;
+};
+zoomImg = function(src){
+  const o = document.createElement("div");
+  o.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;z-index:999;padding:12px;cursor:zoom-out";
+  o.innerHTML = `<img src="${esc(src)}" style="max-width:100%;max-height:100%;object-fit:contain">`;
+  o.onclick = () => o.remove();
+  document.body.appendChild(o);
+};
+copyText = async function(text){
+  try { await navigator.clipboard.writeText(text); toast("Link copied"); }
+  catch (e){ toast(text.slice(0, 60)); }
+};
+
+/* Wishlist: shared list, share button */
+const wishBase16 = wishPage;
+wishPage = function(){
+  if (S.sharedWish){
+    const list = S.products.filter(p => S.sharedWish.includes(p.id));
+    return `<h2 class="ptitle" style="margin-top:16px">Shared wishlist (${list.length})</h2>
+      <div class="grid">${list.map(card).join("") || `<p class="empty">Nothing here.</p>`}</div>
+      <p style="margin-top:14px"><button class="btn-o" onclick="S.sharedWish=null;go('wish')">See my own wishlist</button></p>`;
+  }
+  const url = `${location.origin}${location.pathname}?wish=${wish.join(",")}`;
+  return wishBase16() + (wish.length ? `<p style="margin-top:12px"><button class="btn-o" onclick="shareWish()">Share my wishlist</button></p>` : "");
+};
+shareWish = async function(){
+  const url = `${location.origin}${location.pathname}?wish=${wish.join(",")}`;
+  if (navigator.share){ try { await navigator.share({title: "My wishlist", url}); return; } catch (e) {} }
+  copyText(url);
+};
+
+/* Card: out of stock becomes "Notify me" */
+const cardBase16 = card;
+card = function(p){
+  const h = cardBase16(p);
+  if (p.stock !== 0) return h;
+  return h.replace(/<button class="btn-y" disabled onclick="addCart\('[^']*',1\)">[^<]*<\/button>/,
+    `<button class="btn-o" onclick="notifyMe('${esc(p.id)}')" style="margin:4px 12px 12px">Notify me</button>`);
+};
+notifyMe = async function(id){
+  if (!S.user) return toast("Sign in to get notified when it is back");
+  const contact = (S.profile && (S.profile.email || S.profile.phone)) || "";
+  const {error} = await sb.from("notify_requests").insert({product_id: id, uid: S.user.uid, contact});
+  toast(error ? "Could not save: " + error.message : "We will notify you when it is back");
+};
+
+/* Referral: a personal code and link, shown on the account page */
+const accountBase16 = accountPage;
+accountPage = function(){
+  const h = accountBase16();
+  if (!S.user || !S.profile) return h;
+  if (!S.profile.refCode){
+    const code = (S.user.uid || "").replace(/-/g, "").slice(0, 6).toUpperCase();
+    S.profile.refCode = code;
+    AUTH.saveProfile(S.user.uid, {refCode: code}).catch(() => {});
+  }
+  const link = `${location.origin}${location.pathname}?ref=${S.profile.refCode}`;
+  const panel = `<div class="panel"><h3>Invite friends</h3>
+    <p class="muted" style="margin-bottom:8px">Your code: <b>${esc(S.profile.refCode)}</b>. Share the link below. When they sign up with it, we will remember who invited them.</p>
+    <button class="btn-o wide" onclick="copyText('${esc(link)}')">Copy invite link</button></div>`;
+  const i = h.lastIndexOf("</section>");
+  return h.slice(0, i) + panel + h.slice(i);
+};
+
+/* Abandoned carts: the cart of a signed-in customer is kept on the server, so the owner can remind them */
+setInterval(async () => {
+  if (!S.user || !sb) return;
+  try {
+    if (!Object.keys(cart).length) await sb.from("carts").delete().eq("uid", S.user.uid);
+    else await sb.from("carts").upsert({uid: S.user.uid, data: cart, updated: new Date().toISOString()});
+  } catch (e) {}
+}, 60000);
+
+/* Animation */
+const style16 = document.createElement("style");
+style16.textContent = `@keyframes sk16{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.btn,.btn-y,.btn-o,.btn-n,.chip,.catcard{transition:transform .12s ease, box-shadow .2s ease}
+.btn:active,.btn-y:active,.btn-o:active,.btn-n:active,.chip:active,.catcard:active{transform:scale(.96)}
+.card{transition:transform .2s ease, box-shadow .2s ease}
+.card:active{transform:scale(.99)}`;
+document.head.appendChild(style16);
+
+
+/* ===================== Round 17: trending, special picks, pre-order, gift vouchers ===================== */
+const lcBase17 = loadCatalog;
+loadCatalog = async function(){
+  await lcBase17();
+  try { const {data} = await sb.rpc("trending_products"); S.trending = (data || []).map(r => r.id); }
+  catch (e) { S.trending = []; }
+  render();
+};
+const block17 = (title, list) => list.length ? `<div class="block"><h2>${title}</h2><div class="hscroll">${list.map(card).join("")}</div></div>` : "";
+const homeBase17 = home;
+home = function(){
+  const trending = (S.trending || []).map(findP).filter(Boolean);
+  const special = S.products.filter(p => p.special);
+  return homeBase17() + block17("Trending now", trending) + block17("Special picks", special);
+};
+
+/* Pre-order: a product with stock 0 and "preorder" set can be ordered */
+const canOrder = p => p && (p.stock !== 0 || p.preorder);
+const capOf = p => p.stock === 0 ? 99 : (p.stock ?? 99);
+addCart = function(id, n = 1){
+  const p = findP(id);
+  if (!canOrder(p)) return;
+  cart[id] = Math.min((cart[id] || 0) + n, capOf(p));
+  saveCart();
+  toast(`${t("added")}: ${p.name}`);
+  render();
+};
+chgCart = function(id, d){
+  const p = findP(id);
+  const n = (cart[id] || 0) + d;
+  if (n <= 0) delete cart[id]; else cart[id] = Math.min(n, capOf(p));
+  saveCart(); render();
+};
+const cardBase17 = card;
+card = function(p){
+  const h = cardBase17(p);
+  if (!(p.stock === 0 && p.preorder)) return h;
+  return h.replace('Out of stock</div>', 'Pre-order now</div>')
+          .replace(/<button class="btn-o" onclick="notifyMe\('[^']*'\)" style="margin:4px 12px 12px">Notify me<\/button>/,
+            `<button class="btn-y" onclick="addCart('${esc(p.id)}',1)" style="margin:4px 12px 12px">Pre-order</button>`);
+};
+
+/* Account: gift vouchers bought by the customer */
+const accountBase17 = accountPage;
+accountPage = function(){
+  const h = accountBase17();
+  if (!S.user) return h;
+  const vouchers = (S.orders || []).filter(o => o.voucher);
+  if (!vouchers.length) return h;
+  const panel = `<div class="panel"><h3>My gift vouchers</h3>${vouchers.map(o =>
+    `<div class="orow"><div><b style="letter-spacing:1px">${esc(o.voucher)}</b><div class="muted">From order ${esc(o.id)}</div></div>
+     <button class="btn-o" onclick="copyText('${esc(o.voucher)}')">Copy code</button></div>`).join("")}</div>`;
+  const i = h.lastIndexOf("</section>");
+  return h.slice(0, i) + panel + h.slice(i);
+};
 
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";

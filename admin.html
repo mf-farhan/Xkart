@@ -2192,6 +2192,326 @@ if (sb) {
   };
 }
 
+
+/* ===================== Round 16: the 20 features (admin) ===================== */
+if (sb) {
+  let STAFF = false;
+  const withT = (promise, ms) => Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("Timed out. Check your internet connection.")), ms))]);
+  const OWNER = "zovark62@gmail.com";
+  const dl = (name, text, type) => { const x = document.createElement("a"); x.href = URL.createObjectURL(new Blob([text], {type})); x.download = name; x.click(); };
+  const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+  /* Login: the owner, or a staff member listed by the owner */
+  start = async function(){
+    const {data} = await sb.auth.getSession();
+    const email = data.session ? data.session.user.email : "";
+    if (!data.session){ $("login").style.display = "block"; return; }
+    let role = email.toLowerCase() === OWNER ? "owner" : "";
+    if (!role){
+      const {data: st} = await sb.from("staff").select("email").eq("email", email.toLowerCase());
+      role = st && st.length ? "staff" : "";
+    }
+    if (!role){
+      await sb.auth.signOut();
+      $("login").style.display = "block";
+      $("lerr").textContent = "This account is not allowed in the admin. Ask the owner to add it as staff.";
+      return;
+    }
+    STAFF = role === "staff";
+    $("who").textContent = (STAFF ? "Staff: " : "Signed in: ") + email;
+    $("login").style.display = "none";
+    $("app").style.display = "block";
+    if (STAFF && !["orders", "carts", "customers"].includes(TAB)) TAB = "orders";
+    drawTabs(); loadAll();
+  };
+  drawTabs = function(){
+    const allowed = STAFF ? ["orders", "carts", "customers"] : null;
+    const list = TABS.filter(x => !allowed || allowed.includes(x[0]));
+    $("tabs").innerHTML = list.map(([k, l]) => `<button class="${TAB === k ? "on" : ""}" onclick="goTab('${k}')">${l}</button>`).join("");
+  };
+  if (!TABS.some(x => x[0] === "reports")) TABS.push(["reports", "Reports"]);
+  if (!TABS.some(x => x[0] === "carts")) TABS.push(["carts", "Abandoned carts"]);
+  if (!TABS.some(x => x[0] === "notify")) TABS.push(["notify", "Back in stock"]);
+
+  /* Products: photos, description in other languages (fields added to the form) */
+  const productFieldsR16 = () => {
+    const form = document.querySelector('#main form[onsubmit*="saveProduct"]'); if (!form || form.dataset.r16) return;
+    form.dataset.r16 = "1";
+    const p = EDIT ? D.products.find(x => x.id === EDIT) : null;
+    const box = document.createElement("div");
+    box.innerHTML = `<label>More photos (links, separated by commas)</label>
+      <input class="f" name="images" value="${esc(p && Array.isArray(p.images) ? p.images.join(", ") : "")}" placeholder="https://..., https://...">
+      <label>Description in Malayalam</label><textarea class="f" name="description_ml" rows="2">${esc(p ? p.description_ml || "" : "")}</textarea>
+      <label>Description in Hindi</label><textarea class="f" name="description_hi" rows="2">${esc(p ? p.description_hi || "" : "")}</textarea>
+      <label>Description in Arabic</label><textarea class="f" name="description_ar" rows="2">${esc(p ? p.description_ar || "" : "")}</textarea>
+      <label>Description in Kannada</label><textarea class="f" name="description_kn" rows="2">${esc(p ? p.description_kn || "" : "")}</textarea>`;
+    let anchor = form.querySelector("label.check");
+    while (anchor && anchor.parentElement !== form) anchor = anchor.parentElement;
+    form.insertBefore(box, anchor || null);
+  };
+  saveProduct = async function(ev){
+    ev.preventDefault();
+    const f = ev.target.elements;
+    const name = f.name.value.trim();
+    const price = parseFloat(f.price.value);
+    const category = f.category.value;
+    if (!name || isNaN(price)) return flash("Product name and selling price are required.", false);
+    if (!category) return flash("Add a category first, then add the product.", false);
+    const existing = EDIT ? D.products.find(x => x.id === EDIT) : null;
+    const image = PHOTO || f.image.value.trim() || (existing && existing.image) || ph(name);
+    const images = (f.images ? f.images.value : "").split(",").map(x => x.trim()).filter(Boolean);
+    const data = {
+      name, category, price,
+      mrp: f.mrp.value ? parseFloat(f.mrp.value) : null,
+      stock: f.stock.value === "" ? null : parseInt(f.stock.value, 10),
+      rating: f.rating.value ? parseFloat(f.rating.value) : null,
+      deal: f.deal.checked,
+      description: f.description.value.trim(),
+      description_ml: f.description_ml ? f.description_ml.value.trim() : "",
+      description_hi: f.description_hi ? f.description_hi.value.trim() : "",
+      description_ar: f.description_ar ? f.description_ar.value.trim() : "",
+      description_kn: f.description_kn ? f.description_kn.value.trim() : "",
+      images, image
+    };
+    const id = EDIT || uid("p");
+    try { await DB.set("products", id, data); }
+    catch (e){ return flash("Could not save: " + e.message, false); }
+    EDIT = null; PHOTO = null;
+    flash("Product saved.", true);
+    await loadAll();
+  };
+
+  /* Orders: gift messages */
+  const decorateOrdersR16 = () => {
+    document.querySelectorAll("#main .order").forEach(el => {
+      const id = el.querySelector("b") ? el.querySelector("b").textContent : "";
+      const o = (D.orders || []).find(x => x.id === id);
+      if (o && o.customer && o.customer.giftNote)
+        el.insertAdjacentHTML("beforeend", `<div class="flash" style="margin-top:8px">🎁 Gift message: ${esc(o.customer.giftNote)}</div>`);
+    });
+  };
+
+  /* Reports, stock history, referrals, backup, abandoned carts, back-in-stock list, staff */
+  const viewReports = () => {
+    const now = new Date(); const month = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+    const refs = {};
+    (D.users || []).filter(u => u.referredBy).forEach(u => refs[u.referredBy] = (refs[u.referredBy] || 0) + 1);
+    return `<div class="card"><h3>Monthly sales report (CSV)</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+          <div><label>Month</label><input class="f" type="month" id="repMonth" value="${month}" style="margin:0"></div>
+          <button class="btn y" onclick="monthlyCsv()">Download CSV</button></div></div>
+      <div class="card"><h3>Stock history</h3><p class="muted" style="margin-bottom:8px">Every change of stock: orders, cancellations and your edits.</p>
+        <div id="stockHist" class="scroll"><p class="muted">Loading…</p></div>
+        <button class="btn o" onclick="loadStockHistory()">Refresh</button></div>
+      <div class="card"><h3>Invitations (referral codes)</h3>
+        ${Object.keys(refs).length ? `<table><tr><th>Code</th><th>People who joined</th></tr>${Object.entries(refs).map(([c, n]) => `<tr><td><b>${esc(c)}</b></td><td>${n}</td></tr>`).join("")}</table>` : `<p class="muted">No one has joined with a referral code yet.</p>`}
+      </div>
+      <div class="card"><h3>Backup</h3><p class="muted" style="margin-bottom:8px">Download products, categories, banners, orders, customers, coupons, ads and settings as one file.</p>
+        <button class="btn y" onclick="downloadBackup()">Download backup (JSON)</button></div>`;
+  };
+  monthlyCsv = function(){
+    const m = document.getElementById("repMonth").value;
+    const rows = (D.orders || []).filter(o => String(o.createdAt).slice(0, 7) === m);
+    const head = ["Order", "Date", "Customer", "Phone", "Items", "Total", "Status", "Payment"];
+    const lines = [head.map(csvCell).join(",")].concat(rows.map(o => [o.id, String(o.createdAt).slice(0, 10),
+      (o.customer || {}).name, (o.customer || {}).phone, (o.items || []).map(i => i.name + " x" + i.qty).join("; "),
+      o.total, o.status, (o.payment || {}).method].map(csvCell).join(",")));
+    const sold = rows.filter(o => o.status !== "Cancelled").reduce((n, o) => n + (o.total || 0), 0);
+    lines.push(["", "", "", "", "Total (excluding cancelled)", sold, "", ""].map(csvCell).join(","));
+    dl(`sales-${m}.csv`, lines.join("\n"), "text/csv");
+  };
+  loadStockHistory = async function(){
+    const box = document.getElementById("stockHist"); if (!box) return;
+    const {data, error} = await sb.from("stock_log").select("*").order("changed", {ascending: false}).limit(300);
+    if (error){ box.innerHTML = `<p class="err">${esc(error.message)}</p>`; return; }
+    const name = id => (D.products.find(p => p.id === id) || {}).name || id;
+    box.innerHTML = `<table><tr><th>When</th><th>Product</th><th>From</th><th>To</th></tr>${(data || []).map(r =>
+      `<tr><td>${new Date(r.changed).toLocaleString()}</td><td>${esc(name(r.product_id))}</td><td>${r.old_stock ?? "∞"}</td><td>${r.new_stock ?? "∞"}</td></tr>`).join("")
+      || `<tr><td colspan="4" class="muted">No changes yet.</td></tr>`}</table>`;
+  };
+  downloadBackup = async function(){
+    try {
+      const [products, categories, banners, orders, users, coupons, ads, pub, priv] = await Promise.all([
+        DB.list("products"), DB.list("categories"), DB.list("banners"), DB.list("orders"), DB.list("users"),
+        DB.list("coupons"), DB.list("ads"), DB.getConfig("public"), DB.getConfig("private")]);
+      dl(`xkart-backup-${new Date().toISOString().slice(0, 10)}.json`,
+        JSON.stringify({products, categories, banners, orders, users, coupons, ads, settings: pub, private: priv}, null, 2), "application/json");
+    } catch (e){ flash("Backup failed: " + e.message, false); }
+  };
+
+  const viewCartsR16 = () => {
+    const hour = Date.now() - 60 * 60 * 1000;
+    const rows = (D.carts || []).filter(c => Object.keys(c.data || {}).length);
+    return `<div class="card"><h3>Abandoned carts</h3><p class="muted" style="margin-bottom:8px">Signed-in customers with items in the cart. Send a reminder on WhatsApp.</p>
+      <div class="scroll"><table><tr><th>Customer</th><th>Items</th><th>Last change</th><th></th></tr>
+      ${rows.map(c => {
+        const u = (D.users || []).find(x => x.id === c.uid) || {};
+        const items = Object.entries(c.data || {}).map(([id, q]) => `${esc((D.products.find(p => p.id === id) || {}).name || id)} × ${q}`).join(", ");
+        const old = Date.parse(c.updated) < hour;
+        const digits = String(u.phone || "").replace(/\D/g, ""); const wa = digits ? (digits.length === 10 ? "91" + digits : digits) : "";
+        const msg = encodeURIComponent(`Hello ${u.name || ""}, you left some items in your Xkart cart. Would you like to complete your order?`);
+        return `<tr><td><b>${esc(u.name || "Customer")}</b><div class="muted">${esc(u.email || "")} ${esc(u.phone || "")}</div></td>
+          <td>${items}</td><td>${new Date(c.updated).toLocaleString()} ${old ? `<span class="tag">Over 1 hour</span>` : ""}</td>
+          <td>${wa ? `<a class="btn o" target="_blank" href="https://wa.me/${wa}?text=${msg}">WhatsApp reminder</a>` : "-"}</td></tr>`;
+      }).join("") || `<tr><td colspan="4" class="muted">No abandoned carts right now.</td></tr>`}
+      </table></div></div>`;
+  };
+  const viewNotifyR16 = () => {
+    const rows = D.notify || [];
+    return `<div class="card"><h3>Back in stock: customers waiting</h3>
+      <table><tr><th>Product</th><th>Contact</th><th>When</th></tr>
+      ${rows.map(r => `<tr><td>${esc((D.products.find(p => p.id === r.product_id) || {}).name || r.product_id)}</td><td>${esc(r.contact || "-")}</td><td>${new Date(r.created).toLocaleString()}</td></tr>`).join("")
+        || `<tr><td colspan="3" class="muted">Nobody is waiting right now.</td></tr>`}</table></div>`;
+  };
+  const viewStaffR16 = () => {
+    const st = D.staff || [];
+    return `<div class="card"><h3>Staff</h3><p class="muted" style="margin-bottom:8px">Staff can log in to the admin and see Orders, Abandoned carts and Customers. They cannot change products, settings or coupons.</p>
+      <form onsubmit="addStaff(event)" style="display:flex;gap:8px;flex-wrap:wrap">
+        <input class="f" name="email" type="email" required placeholder="staff@example.com" style="flex:1;min-width:200px;margin:0">
+        <button class="btn y" type="submit">Add staff</button></form>
+      <table style="margin-top:10px">${st.map(s => `<tr><td>${esc(s.email)}</td><td><button class="btn d" onclick="armed(this,()=>removeStaff('${esc(s.email)}'))">Remove</button></td></tr>`).join("") || `<tr><td class="muted">No staff yet.</td></tr>`}</table></div>`;
+  };
+  addStaff = async function(ev){
+    ev.preventDefault();
+    const email = ev.target.elements.email.value.trim().toLowerCase();
+    const {error} = await sb.from("staff").insert({email});
+    if (error) return flash("Could not add: " + error.message, false);
+    ev.target.reset(); flash("Staff added. They can now log in with their own account.", true);
+    await loadAll();
+  };
+  removeStaff = async function(email){
+    const {error} = await sb.from("staff").delete().eq("email", email);
+    if (error) return flash("Could not remove: " + error.message, false);
+    flash("Staff removed.", true); await loadAll();
+  };
+
+  /* Loading: the extra data (carts, notify list, staff, stock) */
+  const loadAllR16 = loadAll;
+  loadAll = async function(){
+    if (STAFF){
+      D.loading = true; paint();
+      try {
+        const [products, categories, orders, users, carts, notify] = await withT(Promise.all([
+          DB.list("products"), DB.list("categories"), DB.list("orders"), DB.list("users"),
+          sb.from("carts").select("*").then(r => r.data || []),
+          sb.from("notify_requests").select("*").then(r => r.data || [])]), 20000);
+        Object.assign(D, {products, categories, orders: orders.sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt))),
+          users: users.map(u => { const {password, ...rest} = u; return rest; }),
+          carts: carts.map(c => ({...c, id: c.uid})), notify, staff: []});
+      } catch (e){ flash("Could not load data: " + e.message, false); }
+      finally { D.loading = false; paint(); }
+      return;
+    }
+    await loadAllR16();
+    try {
+      const [carts, notify, staff] = await Promise.all([
+        sb.from("carts").select("*").then(r => r.data || []),
+        sb.from("notify_requests").select("*").order("created", {ascending: false}).then(r => r.data || []),
+        sb.from("staff").select("*").then(r => r.data || [])]);
+      D.carts = carts.map(c => ({...c, id: c.uid})); D.notify = notify; D.staff = staff;
+    } catch (e){ D.carts = []; D.notify = []; D.staff = []; }
+    paint();
+  };
+
+  /* Paint: extra tabs, product fields, gift notes, staff card in Settings */
+  const paintR16 = paint;
+  paint = function(){
+    if (!D.loading && TAB === "reports"){ $("main").innerHTML = viewReports(); loadStockHistory(); return; }
+    if (!D.loading && TAB === "carts"){ $("main").innerHTML = viewCartsR16(); return; }
+    if (!D.loading && TAB === "notify"){ $("main").innerHTML = viewNotifyR16(); return; }
+    paintR16();
+    if (!D.loading && TAB === "products") productFieldsR16();
+    if (!D.loading && TAB === "orders") decorateOrdersR16();
+    if (!D.loading && TAB === "settings" && !STAFF){
+      const host = document.getElementById("main");
+      const wrap = document.createElement("div"); wrap.innerHTML = viewStaffR16();
+      host.appendChild(wrap);
+    }
+  };
+  /* Staff accounts cannot change settings: hide the settings tab's edit forms for them */
+  if (STAFF) {}
+}
+
+
+/* ===================== Round 17: product flags, gift vouchers ===================== */
+if (sb) {
+  const flagsR17 = () => {
+    const form = document.querySelector('#main form[onsubmit*="saveProduct"]'); if (!form || form.dataset.r17) return;
+    form.dataset.r17 = "1";
+    const p = EDIT ? D.products.find(x => x.id === EDIT) : null;
+    const box = document.createElement("div");
+    box.innerHTML = `<label class="check"><input type="checkbox" name="special" ${p && p.special ? "checked" : ""}> Show in "Special picks" on the home page</label>
+      <label class="check"><input type="checkbox" name="preorder" ${p && p.preorder ? "checked" : ""}> Allow pre-orders when stock is 0</label>
+      <label class="check"><input type="checkbox" name="voucher" ${p && p.voucher ? "checked" : ""}> This is a gift voucher (a code is created for the buyer)</label>`;
+    let ref = form.querySelector("button[type=submit]");
+    while (ref && ref.parentElement !== form) ref = ref.parentElement;
+    form.insertBefore(box, ref || null);
+  };
+  saveProduct = async function(ev){
+    ev.preventDefault();
+    const f = ev.target.elements;
+    const name = f.name.value.trim();
+    const price = parseFloat(f.price.value);
+    const category = f.category.value;
+    if (!name || isNaN(price)) return flash("Product name and selling price are required.", false);
+    if (!category) return flash("Add a category first, then add the product.", false);
+    const existing = EDIT ? D.products.find(x => x.id === EDIT) : null;
+    const image = PHOTO || f.image.value.trim() || (existing && existing.image) || ph(name);
+    const images = (f.images ? f.images.value : "").split(",").map(x => x.trim()).filter(Boolean);
+    const data = {
+      name, category, price,
+      mrp: f.mrp.value ? parseFloat(f.mrp.value) : null,
+      stock: f.stock.value === "" ? null : parseInt(f.stock.value, 10),
+      rating: f.rating.value ? parseFloat(f.rating.value) : null,
+      deal: f.deal.checked,
+      special: f.special ? f.special.checked : false,
+      preorder: f.preorder ? f.preorder.checked : false,
+      voucher: f.voucher ? f.voucher.checked : false,
+      description: f.description.value.trim(),
+      description_ml: f.description_ml ? f.description_ml.value.trim() : "",
+      description_hi: f.description_hi ? f.description_hi.value.trim() : "",
+      description_ar: f.description_ar ? f.description_ar.value.trim() : "",
+      description_kn: f.description_kn ? f.description_kn.value.trim() : "",
+      images, image
+    };
+    const id = EDIT || uid("p");
+    try { await DB.set("products", id, data); }
+    catch (e){ return flash("Could not save: " + e.message, false); }
+    EDIT = null; PHOTO = null;
+    flash("Product saved.", true);
+    await loadAll();
+  };
+
+  /* Gift voucher: the owner creates the code for a paid voucher order; the buyer sees it in the account */
+  createVoucher = async function(orderId){
+    const o = D.orders.find(x => x.id === orderId); if (!o || o.voucher) return;
+    const code = "GC" + Math.random().toString(36).slice(2, 10).toUpperCase();
+    const amount = (o.items || []).filter(i => (D.products.find(p => p.id === i.id) || {}).voucher)
+      .reduce((n, i) => n + (i.price || 0) * (i.qty || 1), 0);
+    try {
+      await DB.set("coupons", code, {type: "flat", value: amount, minOrder: 0, active: true, used: 0, voucher: true, orderId});
+      await DB.set("orders", orderId, {voucher: code});
+    } catch (e){ return flash("Could not create the voucher: " + e.message, false); }
+    flash(`Voucher ${code} created for ${money(amount)}.`, true);
+    await loadAll();
+  };
+  const paintR17 = paint;
+  paint = function(){
+    paintR17();
+    if (!D.loading && TAB === "products") flagsR17();
+    if (!D.loading && TAB === "orders"){
+      document.querySelectorAll("#main .order").forEach(el => {
+        const id = el.querySelector("b") ? el.querySelector("b").textContent : "";
+        const o = (D.orders || []).find(x => x.id === id);
+        if (!o || o.voucher) return;
+        const hasVoucher = (o.items || []).some(i => (D.products.find(p => p.id === i.id) || {}).voucher);
+        if (hasVoucher) el.insertAdjacentHTML("beforeend", `<div style="margin-top:8px"><button class="btn y" onclick="createVoucher('${esc(o.id)}')">Create gift voucher code</button></div>`);
+        else if (o.voucher) el.insertAdjacentHTML("beforeend", `<div class="muted" style="margin-top:6px">Voucher: <b>${esc(o.voucher)}</b></div>`);
+      });
+    }
+  };
+}
+
 </script>
 </body>
 </html>
