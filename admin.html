@@ -1995,6 +1995,102 @@ saveGreeting = async function(ev){
   await loadAll();
 };
 
+
+/* ===================== Round 14: features switches, festival and special offers ===================== */
+if (sb) {
+  const FEAT = {birthday: "Birthday message and birthday code", bulk: "Bulk order (button at the end of home and on product lists)", recent: "Recently viewed products on the home page"};
+  const featNow = () => Object.assign({birthday: true, bulk: true, recent: true}, (D.pub && D.pub.features) || {});
+  const viewSettingsBase14 = viewSettings;
+  viewSettings = function(){
+    const f = featNow();
+    return viewSettingsBase14() + `<div class="card"><h3>Store features</h3>
+      <p class="muted" style="margin-bottom:8px">Switch each feature on or off for customers.</p>
+      <form onsubmit="saveFeatureSwitches(event)">
+        ${Object.entries(FEAT).map(([k, label]) => `<label class="check"><input type="checkbox" name="${k}" ${f[k] ? "checked" : ""}> ${esc(label)}</label>`).join("")}
+        <button class="btn y" type="submit" style="margin-top:8px">Save features</button>
+      </form></div>`;
+  };
+  saveFeatureSwitches = async function(ev){
+    ev.preventDefault();
+    const f = ev.target.elements;
+    const features = {birthday: f.birthday.checked, bulk: f.bulk.checked, recent: f.recent.checked};
+    try { await DB.setConfig("public", {features}); }
+    catch (e){ return flash("Could not save: " + e.message, false); }
+    flash("Features saved.", true);
+    await loadAll();
+  };
+
+  /* Offers: festival and special offers, shown on the store between their dates */
+  const TEMPLATES = {
+    eid:       {label: "Eid offer", bg: "#0F766E", fg: "#FFFFFF", title: "Eid Mubarak", text: "Special Eid offers on everything you love."},
+    onam:      {label: "Onam offer", bg: "#B45309", fg: "#FFFFFF", title: "Happy Onam", text: "Festive Onam offers across the store."},
+    christmas: {label: "Christmas offer", bg: "#B91C1C", fg: "#FFFFFF", title: "Merry Christmas", text: "Christmas deals for your family."},
+    special:   {label: "Special offer", bg: "#1F2A44", fg: "#FFFFFF", title: "Special offer", text: "Limited-time deals. Do not miss them."},
+    custom:    {label: "Custom", bg: "#1F2A44", fg: "#FFFFFF", title: "", text: ""}
+  };
+  const loc16 = iso => iso ? new Date(iso).toISOString().slice(0, 16) : "";
+  const status16 = o => { const now = Date.now(); if (o.active === false) return "Hidden"; if (o.start && now < Date.parse(o.start)) return "Upcoming"; if (o.end && now > Date.parse(o.end)) return "Ended"; return "Running"; };
+  const viewOffers = () => {
+    const offers = (D.banners || []).filter(b => b.offer).sort((x, y) => String(y.start || "").localeCompare(String(x.start || "")));
+    return `<div class="card"><h3>New offer</h3>
+      <form onsubmit="saveOffer(event)">
+        <div class="g2">
+          <div><label>Type</label><select class="f" name="template" onchange="offerTemplate(this.value)">
+            ${Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join("")}</select></div>
+          <div><label>Coupon code (optional)</label><input class="f" name="code" placeholder="EID10"></div>
+        </div>
+        <label>Headline</label><input class="f" name="title" placeholder="Eid Mubarak">
+        <label>Text shown on the banner</label><input class="f" name="text" placeholder="Special offers on everything you love.">
+        <div class="g2">
+          <div><label>Show from</label><input class="f" name="start" type="datetime-local" required></div>
+          <div><label>Show until</label><input class="f" name="end" type="datetime-local" required></div>
+        </div>
+        <button class="btn y" type="submit">Save offer</button>
+      </form></div>
+      <div class="card"><h3>Offers (${offers.length})</h3>
+        ${offers.map(o => `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <div style="flex:1;min-width:180px"><b>${esc(o.title)}</b><div class="muted">${esc(status16(o))} · ${o.start ? esc(new Date(o.start).toLocaleString()) : "now"} → ${o.end ? esc(new Date(o.end).toLocaleString()) : "no end"}</div></div>
+          <div style="white-space:nowrap">
+            <button class="btn o" onclick="toggleOffer('${esc(o.id)}')">${o.active === false ? "Show" : "Hide"}</button>
+            <button class="btn d" onclick="armed(this,()=>removeOffer('${esc(o.id)}'))">Delete</button></div>
+        </div>`).join("") || `<p class="muted">No offers yet.</p>`}
+      </div>`;
+  };
+  offerTemplate = function(key){
+    const t = TEMPLATES[key]; const f = document.querySelector('#main form[onsubmit*="saveOffer"]'); if (!t || !f) return;
+    if (t.title) f.elements.title.value = t.title;
+    if (t.text) f.elements.text.value = t.text;
+  };
+  saveOffer = async function(ev){
+    ev.preventDefault();
+    const f = ev.target.elements; const t = TEMPLATES[f.template.value] || TEMPLATES.custom;
+    const code = f.code.value.trim().toUpperCase();
+    const text = f.text.value.trim() + (code ? ` Use code ${code}.` : "");
+    try {
+      await DB.set("banners", uid("o"), {title: f.title.value.trim() || t.title, text, btn: "Shop now", cat: "all",
+        bg: t.bg, fg: t.fg, start: new Date(f.start.value).toISOString(), end: new Date(f.end.value).toISOString(),
+        active: true, offer: true, code});
+    } catch (e){ return flash("Could not save: " + e.message, false); }
+    flash("Offer saved.", true);
+    await loadAll();
+  };
+  toggleOffer = async function(id){
+    const o = D.banners.find(x => x.id === id);
+    try { await DB.set("banners", id, {active: o.active === false}); } catch (e){ return flash(e.message, false); }
+    await loadAll();
+  };
+  removeOffer = async function(id){
+    try { await DB.remove("banners", id); flash("Offer deleted.", true); } catch (e){ return flash(e.message, false); }
+    await loadAll();
+  };
+  if (!TABS.some(x => x[0] === "offers")) TABS.push(["offers", "Offers"]);
+  const basePaint14 = paint;
+  paint = function(){
+    if (!D.loading && TAB === "offers"){ $("main").innerHTML = viewOffers(); return; }
+    basePaint14();
+  };
+}
+
 </script>
 </body>
 </html>

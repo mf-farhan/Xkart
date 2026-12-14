@@ -2377,6 +2377,7 @@ go = function(v, opts = {}){
   goBase12(v, opts);
 };
 const recentHtml = () => {
+  if ((S.pub.features || {}).recent === false) return "";
   const ids = JSON.parse(localStorage.getItem("xk_recent") || "[]");
   const list = ids.map(findP).filter(Boolean);
   return list.length ? `<div class="block"><h2>Recently viewed</h2><div class="hscroll">${list.map(card).join("")}</div></div>` : "";
@@ -2385,7 +2386,7 @@ const recentHtml = () => {
 /* Home: birthday message, recently viewed, banners with dates */
 const homeBase12 = home;
 home = function(){
-  const bd = isBirthdayToday()
+  const bd = (S.pub.features || {}).birthday !== false && isBirthdayToday()
     ? `<div class="flash" style="margin-top:14px">🎂 Happy birthday${S.profile && S.profile.name ? ", " + esc(S.profile.name.split(" ")[0]) : ""}!${S.pub.birthdayCode ? ` Use the code <b>${esc(S.pub.birthdayCode)}</b> at checkout.` : ""}</div>`
     : "";
   return bd + homeBase12() + recentHtml();
@@ -2511,12 +2512,94 @@ home = function(){
   const name = S.profile && S.profile.name ? ", " + S.profile.name.split(" ")[0] : "";
   const lines = [];
   const hasTop = g.show !== false || g.welcome;
-  if (hasTop) lines.push(`<div style="margin:14px 0 0;background:linear-gradient(90deg,#1F2A44,#2C3E63);color:#fff;border-radius:12px;padding:16px 20px;border-left:6px solid #FFC914">
+  if (hasTop) lines.push(`<div style="margin:16px 0 20px;background:linear-gradient(90deg,#1F2A44,#2C3E63);color:#fff;border-radius:12px;padding:16px 20px;border-left:6px solid #FFC914">
     ${g.show !== false ? `<div style="font-size:20px;font-weight:800;letter-spacing:.3px">${part}${esc(name)} <span style="color:#FFC914">👋</span></div>` : ""}
     ${g.welcome ? `<div style="margin-top:4px;font-size:15px;opacity:.92">${esc(g.text || "Welcome")}</div>` : ""}
   </div>`);
   const body = homeBase13().replace(/<div style="font-size:18px;font-weight:700;color:#1F2A44;margin:14px 0 0">[\s\S]*?👋<\/div>/, "");
   return lines.join("") + body;
+};
+
+
+/* ===================== Round 14: header theme button, bulk order design and entry points, features ===================== */
+const features = () => Object.assign({birthday: true, bulk: true, recent: true}, (S.pub && S.pub.features) || {});
+
+header = function(){
+  const dark = document.body.classList.contains("dark");
+  return headerBase13().replace('<button class="tbtn" onclick="toggleDark()" aria-label="Dark mode">🌙</button>', "")
+    .replace('<button class="tbtn" onclick="go(\'bulk\')">Bulk order</button>', "")
+    .replace('<button class="tbtn" onclick="go(\'cart\')">',
+      `<button class="tbtn" onclick="toggleDark()" aria-label="Theme">${dark ? "☀ Light" : "🌙 Dark"}</button><button class="tbtn" onclick="go('cart')">`);
+};
+
+bulkPage = function(){
+  const q = (S.bulkQ || "").toLowerCase();
+  const list = S.products.filter(p => !q || p.name.toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q));
+  const pick = Object.entries(S.bulk).filter(([, n]) => n > 0);
+  const total = pick.reduce((a, [id, n]) => a + ((findP(id) || {}).price || 0) * n, 0);
+  return `<div style="margin-top:16px">
+    <h2 class="ptitle" style="margin-bottom:4px">Bulk order</h2>
+    <p class="muted" style="margin-bottom:12px">Choose quantities for several products, then add them all to your cart together.</p>
+    <input class="f" placeholder="Search products" value="${esc(S.bulkQ || "")}" oninput="S.bulkQ=this.value;render()" style="border-radius:10px">
+    <div style="display:grid;gap:10px;margin-top:8px">
+      ${list.map(p => {
+        const n = S.bulk[p.id] || 0, out = p.stock === 0, max = p.stock ?? 99;
+        return `<div class="card" style="display:flex;gap:12px;align-items:center;padding:10px;opacity:${out ? .55 : 1}">
+          <img src="${esc(p.image)}" alt="" style="width:64px;height:64px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid var(--line);flex:0 0 auto">
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:700;line-height:1.3">${esc(p.name)}</div>
+            <div class="muted">${money(p.price)} · ${out ? "Out of stock" : (p.stock != null ? p.stock + " left" : "In stock")}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex:0 0 auto">
+            <button class="btn-o" style="padding:4px 11px" ${out || n <= 0 ? "disabled" : ""} onclick="bulkSet('${esc(p.id)}',${n - 1})">−</button>
+            <span id="bq_${esc(p.id)}" style="min-width:24px;text-align:center;font-weight:800">${n}</span>
+            <button class="btn-o" style="padding:4px 11px" ${out || n >= max ? "disabled" : ""} onclick="bulkSet('${esc(p.id)}',${n + 1})">+</button>
+          </div></div>`;
+      }).join("") || `<p class="empty">No products found.</p>`}
+    </div>
+    <div style="position:sticky;bottom:72px;margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 -4px 14px rgba(0,0,0,.08)">
+      <div><div class="muted">${pick.length} product(s)</div><b id="bulkTotal">${money(total)}</b></div>
+      <button class="btn-y" ${pick.length ? "" : "disabled"} onclick="bulkAdd()">Add to cart</button>
+    </div></div>`;
+};
+bulkSet = function(id, n){
+  const p = findP(id); if (!p) return;
+  S.bulk[id] = Math.max(0, Math.min(p.stock ?? 99, n));
+  if (!S.bulk[id]) delete S.bulk[id];
+  render();
+};
+bulkAdd = function(){
+  let added = 0;
+  Object.entries(S.bulk).forEach(([id, qty]) => {
+    const p = findP(id); if (!p || qty <= 0) return;
+    cart[id] = Math.min((cart[id] || 0) + qty, p.stock ?? 99); added++;
+  });
+  if (!added) return toast("Choose a quantity first");
+  saveCart(); S.bulk = {};
+  toast(`${added} product(s) added to cart`);
+  go("cart");
+};
+
+/* Bulk order entry points: at the end of the home page (after the end ads), and above the product list */
+const homeBase14 = home;
+home = function(){
+  const f = features();
+  const bulkCard = f.bulk ? `<div class="card" style="margin:22px 0 0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><b style="font-size:16px">Ordering many items?</b><div class="muted">Pick quantities for several products in one go.</div></div>
+      <button class="btn-y" onclick="go('bulk')">Bulk order</button></div>` : "";
+  return homeBase14().replace(/(<div class="block">\s*<div class="bh"><h2>[^<]*<\/h2>)/, "$1") + bulkCard;
+};
+const listingBase14 = listing;
+listing = function(){
+  const h = listingBase14();
+  if (!features().bulk) return h;
+  return h.replace('<div class="ltitle">', `<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn-o" onclick="go('bulk')">Bulk order</button></div><div class="ltitle">`);
+};
+
+/* Features the owner can switch off */
+const homeBase14b = home;
+home = function(){
+  return homeBase14b();
 };
 
 window.addEventListener("error", e => {
