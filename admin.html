@@ -2195,7 +2195,7 @@ if (sb) {
 
 /* ===================== Round 16: the 20 features (admin) ===================== */
 if (sb) {
-  let STAFF = false;
+  var STAFF = false;
   const withT = (promise, ms) => Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("Timed out. Check your internet connection.")), ms))]);
   const OWNER = "zovark62@gmail.com";
   const dl = (name, text, type) => { const x = document.createElement("a"); x.href = URL.createObjectURL(new Blob([text], {type})); x.download = name; x.click(); };
@@ -2221,11 +2221,11 @@ if (sb) {
     $("who").textContent = (STAFF ? "Staff: " : "Signed in: ") + email;
     $("login").style.display = "none";
     $("app").style.display = "block";
-    if (STAFF && !["orders", "carts", "customers"].includes(TAB)) TAB = "orders";
+    if (STAFF && !["products", "orders"].includes(TAB)) TAB = "products";
     drawTabs(); loadAll();
   };
   drawTabs = function(){
-    const allowed = STAFF ? ["orders", "carts", "customers"] : null;
+    const allowed = STAFF ? ["products", "orders"] : null;
     const list = TABS.filter(x => !allowed || allowed.includes(x[0]));
     $("tabs").innerHTML = list.map(([k, l]) => `<button class="${TAB === k ? "on" : ""}" onclick="goTab('${k}')">${l}</button>`).join("");
   };
@@ -2510,6 +2510,77 @@ if (sb) {
       });
     }
   };
+}
+
+
+/* ===================== Round 18: staff sees and changes only their own products and their orders ===================== */
+if (sb) {
+  var ME = "";
+  const withT18 = (promise, ms) => Promise.race([promise,
+    new Promise((_, rej) => setTimeout(() => rej(new Error("Timed out. Check your internet connection.")), ms))]);
+  const mine18 = p => String((p && p.addedBy) || "").toLowerCase() === ME;
+
+  /* Who is signed in */
+  const start16 = start;
+  start = async function(){
+    await start16();
+    ME = (($("who") && $("who").textContent) || "").split(": ")[1];
+    ME = (ME || "").trim().toLowerCase();
+  };
+
+  /* Every product saved records who added it. Staff can only save products that are theirs. */
+  const dbSet18 = DB.set;
+  DB.set = async function(col, id, data){
+    if (col === "products"){
+      const cur = (D.products || []).find(p => p.id === id);
+      data = {...data, addedBy: cur && cur.addedBy ? cur.addedBy : (STAFF ? ME : "owner")};
+    }
+    return dbSet18(col, id, data);
+  };
+
+  /* Staff data: their products, the categories, and the orders that contain their products */
+  const loadAllR18 = loadAll;
+  loadAll = async function(){
+    if (!STAFF) return loadAllR18();
+    D.loading = true; paint();
+    try {
+      const [products, categories, orders] = await withT18(Promise.all([
+        DB.list("products"), DB.list("categories"), DB.list("orders")]), 20000);
+      Object.assign(D, {products, categories, orders: orders.sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt))),
+        users: [], carts: [], notify: [], staff: [], pub: {}, coupons: [], visits: []});
+    } catch (e){ flash("Could not load data: " + e.message, false); }
+    finally { D.loading = false; paint(); }
+  };
+
+  /* Products tab: staff see only the products they added (edit and delete only for those) */
+  const viewProductsBase18 = viewProducts;
+  viewProducts = function(){
+    if (!STAFF) return viewProductsBase18();
+    const all = D.products;
+    D.products = all.filter(mine18);
+    try { return viewProductsBase18(); } finally { D.products = all; }
+  };
+
+  /* Orders tab: staff see only their own products inside each order, with their own totals */
+  const viewOrdersBase18 = viewOrders;
+  viewOrders = function(){
+    if (!STAFF) return viewOrdersBase18();
+    const all = D.orders;
+    D.orders = all.map(o => {
+      const items = (o.items || []).filter(i => mine18(D.products.find(p => p.id === i.id)));
+      if (!items.length) return null;
+      return {...o, items, total: items.reduce((n, i) => n + (i.price || 0) * (i.qty || 1), 0)};
+    }).filter(Boolean);
+    try { return viewOrdersBase18(); } finally { D.orders = all; }
+  };
+
+  /* Staff tabs: Products and Orders only */
+  drawTabs = function(){
+    const allowed = STAFF ? ["products", "orders"] : null;
+    const list = TABS.filter(x => !allowed || allowed.includes(x[0]));
+    $("tabs").innerHTML = list.map(([k, l]) => `<button class="${TAB === k ? "on" : ""}" onclick="goTab('${k}')">${l}</button>`).join("");
+  };
+  /* Staff cannot use the admin settings, reports or coupons: they are not in the tab list */
 }
 
 </script>
