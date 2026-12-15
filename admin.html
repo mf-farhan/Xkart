@@ -2605,6 +2605,21 @@ if (sb) {
   };
 }
 
+
+/* ===================== Round 20: staff use the staff page only ===================== */
+if (sb) {
+  const startR20 = start;
+  start = async function(){
+    const {data} = await sb.auth.getSession();
+    const email = data.session ? String(data.session.user.email || "").toLowerCase() : "";
+    if (email && email !== "zovark62@gmail.com"){
+      const {data: st} = await sb.from("staff").select("email").eq("email", email);
+      if (st && st.length){ location.replace("staff.html"); return; }
+    }
+    return startR20();
+  };
+}
+
 </script>
 </body>
 </html>
