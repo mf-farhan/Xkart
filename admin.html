@@ -2592,6 +2592,19 @@ if (sb) {
   /* Staff cannot use the admin settings, reports or coupons: they are not in the tab list */
 }
 
+
+/* ===================== Round 19: remove staff access reliably ===================== */
+if (sb) {
+  removeStaff = async function(email){
+    const {data, error} = await sb.from("staff").delete().eq("email", email).select();
+    if (error) return flash("Could not remove: " + error.message, false);
+    if (!data || !data.length) return flash("Could not remove this email. Refresh the page and try again.", false);
+    D.staff = (D.staff || []).filter(s => s.email !== email);
+    flash("Staff access removed. This person can no longer open the staff page.", true);
+    paint();
+  };
+}
+
 </script>
 </body>
 </html>
