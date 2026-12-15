@@ -2369,7 +2369,16 @@ if (sb) {
       <form onsubmit="addStaff(event)" style="display:flex;gap:8px;flex-wrap:wrap">
         <input class="f" name="email" type="email" required placeholder="staff@example.com" style="flex:1;min-width:200px;margin:0">
         <button class="btn y" type="submit">Add staff</button></form>
+      <div class="panel" style="margin:10px 0;padding:10px 12px"><b>Staff page link</b>
+        <p class="muted" style="margin:4px 0 8px">Give this link to your staff. They create an account there, and it works once you add their email above.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="f" readonly value="${esc(location.origin + location.pathname.replace(/[^/]*$/, "") + "staff.html")}" style="margin:0;flex:1;min-width:200px">
+        <button class="btn o" type="button" onclick="copyStaffLink()">Copy link</button></div></div>
       <table style="margin-top:10px">${st.map(s => `<tr><td>${esc(s.email)}</td><td><button class="btn d" onclick="armed(this,()=>removeStaff('${esc(s.email)}'))">Remove</button></td></tr>`).join("") || `<tr><td class="muted">No staff yet.</td></tr>`}</table></div>`;
+  };
+  copyStaffLink = async function(){
+    const link = location.origin + location.pathname.replace(/[^/]*$/, "") + "staff.html";
+    try { await navigator.clipboard.writeText(link); flash("Staff link copied.", true); }
+    catch (e){ flash(link, true); }
   };
   addStaff = async function(ev){
     ev.preventDefault();
