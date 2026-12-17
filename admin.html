@@ -114,7 +114,7 @@ body.dark .tabs button.on{border-bottom-color:#FFC914}
 <div id="app" style="display:none">
   <div class="top">
     <div class="logo"><b>X</b><span>kart admin</span></div>
-    <span id="who" style="font-size:12px;color:#CBD5E1;margin-right:12px"></span><button class="btn o" onclick="toggleDarkAdmin()" aria-label="Dark mode" style="margin:0">🌙</button> <a href="index.html" onclick="sessionStorage.setItem('xk_from_admin','1')" style="color:#FFC914;font-weight:700;font-size:14px">Go to user page</a>
+    <span id="who" style="font-size:12px;color:#CBD5E1;margin-right:12px"></span><button class="btn o" onclick="toggleDarkAdmin()" aria-label="Dark mode" style="margin:0">🌙</button> <a href="staff.html" style="color:#FFC914;margin-right:12px">Staff page</a> <a href="index.html" onclick="sessionStorage.setItem('xk_from_admin','1')" style="color:#FFC914;font-weight:700;font-size:14px">Go to user page</a>
   </div>
   <nav class="tabs" id="tabs"></nav>
   <main class="wrap">
@@ -2606,20 +2606,19 @@ if (sb) {
 }
 
 
-/* ===================== Round 20: staff use the staff page only ===================== */
+/* ===================== Round 20: the admin link is for the owner only ===================== */
 if (sb) {
   const startR20 = start;
   start = async function(){
     const {data} = await sb.auth.getSession();
-    const email = data.session ? String(data.session.user.email || "").toLowerCase() : "";
-    if (email && email !== "zovark62@gmail.com"){
-      const {data: st} = await sb.from("staff").select("email").eq("email", email);
-      if (st && st.length){ location.replace("staff.html"); return; }
+    if (!data.session){ $("login").style.display = "block"; return; }
+    const email = String(data.session.user.email || "").toLowerCase();
+    if (email !== "zovark62@gmail.com"){
+      await sb.auth.signOut();
+      $("login").style.display = "block";
+      $("lerr").textContent = "This is the owner admin page. Staff: open the staff page link. Customers: open the user page link.";
+      return;
     }
     return startR20();
   };
 }
-
-</script>
-</body>
-</html>

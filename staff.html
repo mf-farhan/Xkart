@@ -585,7 +585,7 @@ window.addEventListener("error", e => flash("Error: " + e.message, false));
 
 /* ---- Supabase backend for admin ---- */
 const sb = (XK.SUPABASE_URL && XK.SUPABASE_KEY && window.supabase)
-  ? window.supabase.createClient(XK.SUPABASE_URL, XK.SUPABASE_KEY, {auth: {persistSession: true, autoRefreshToken: true, storageKey: "xkart-admin-auth"}}) : null;
+  ? window.supabase.createClient(XK.SUPABASE_URL, XK.SUPABASE_KEY, {auth: {persistSession: true, autoRefreshToken: true, storageKey: "xkart-staff-auth"}}) : null;
 const rowsOf = rs => (rs || []).map(r => ({...(r.data || {}), id: r.id}));
 const check = error => { if (error) throw new Error(error.message); };
 
@@ -2602,6 +2602,22 @@ if (sb) {
   /* Staff cannot use the admin settings, reports or coupons: they are not in the tab list */
 }
 
+
+/* ===================== Staff page: only staff and their own accounts ===================== */
+if (sb) {
+  const startStaffBase = start;
+  start = async function(){
+    const {data} = await sb.auth.getSession();
+    const email = data.session ? String(data.session.user.email || "").toLowerCase() : "";
+    if (email === "zovark62@gmail.com"){
+      await sb.auth.signOut();
+      $("login").style.display = "block";
+      $("lerr").textContent = "This is the staff page. Owner: please use the admin page link.";
+      return;
+    }
+    return startStaffBase();
+  };
+}
 </script>
 </body>
 </html>
