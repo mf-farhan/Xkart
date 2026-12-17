@@ -2438,7 +2438,7 @@ if (sb) {
     paintR16();
     if (!D.loading && TAB === "products") productFieldsR16();
     if (!D.loading && TAB === "orders") decorateOrdersR16();
-    if (!D.loading && TAB === "settings" && !STAFF){
+    if (false && !D.loading && TAB === "settings" && !STAFF){
       const host = document.getElementById("main");
       const wrap = document.createElement("div"); wrap.innerHTML = viewStaffR16();
       host.appendChild(wrap);
@@ -2624,6 +2624,209 @@ if (sb) {
     return startStaffBase();
   };
 }
+
+/* ===================== Round 21: staff requests, approval, commission, auto-removal ===================== */
+if (sb) {
+  const IS_STAFF_PAGE = /staff\.html$/i.test(location.pathname);
+  const OWNER21 = "zovark62@gmail.com";
+  if (!TABS.some(x => x[0] === "staffmgmt") && !IS_STAFF_PAGE) TABS.push(["staffmgmt", "Staff"]);
+  if (!TABS.some(x => x[0] === "myearn")) TABS.push(["myearn", "My earnings"]);
+
+  /* The box shown to a person whose staff request is not approved yet */
+  const pendingBox = document.createElement("div");
+  pendingBox.id = "pendingBox"; pendingBox.className = "card";
+  pendingBox.style.cssText = "display:none;margin:40px auto;max-width:420px";
+  document.body.appendChild(pendingBox);
+  const showPending = html => { $("login").style.display = "none"; $("app").style.display = "none"; pendingBox.innerHTML = html; pendingBox.style.display = "block"; };
+  const requestForm21 = email => `<h2>Staff request</h2><p class="muted" style="margin:6px 0 12px">${esc(email)}</p>
+    <label>Your name</label><input class="f" id="rqName">
+    <label>Phone</label><input class="f" id="rqPhone" type="tel">
+    <button class="btn y" style="width:100%;margin-top:6px" onclick="sendStaffRequest()">Send request to the owner</button>
+    <p id="rqMsg" class="err" style="margin-top:8px"></p>`;
+  const signOutStaff = () => sb.auth.signOut().then(() => location.reload());
+
+  if (IS_STAFF_PAGE){
+    /* Staff page: approved staff enter; others send a request or wait */
+    const startPrev21 = start;
+    start = async function(){
+      const {data} = await sb.auth.getSession();
+      if (!data.session){ $("login").style.display = "block"; return; }
+      const u = data.session.user; const email = String(u.email || "").toLowerCase();
+      if (email === OWNER21) return startPrev21();
+      const {data: st} = await sb.from("staff").select("email").eq("email", email);
+      if (st && st.length) return startPrev21();
+      const {data: rq} = await sb.from("staff_requests").select("status").eq("uid", u.id);
+      const r = rq && rq[0];
+      if (!r) return showPending(requestForm21(email));
+      if (r.status === "pending") return showPending(`<h2>Request sent</h2><p class="muted" style="margin:8px 0 12px">Waiting for the owner's approval. Please check again later.</p>
+        <button class="btn o" onclick="location.reload()">Check again</button> <button class="btn o" onclick="signOutStaff()">Sign out</button>`);
+      return showPending(`<h2>Not approved</h2><p class="muted" style="margin:8px 0 12px">The owner did not approve this account.</p>
+        <button class="btn o" onclick="signOutStaff()">Sign out</button>`);
+    };
+    sendStaffRequest = async function(){
+      const name = document.getElementById("rqName").value.trim();
+      const phone = document.getElementById("rqPhone").value.trim();
+      const msg = document.getElementById("rqMsg");
+      if (!name){ msg.textContent = "Please enter your name."; return; }
+      const {data} = await sb.auth.getSession(); const u = data.session.user;
+      const {error} = await sb.from("staff_requests").insert({uid: u.id, email: String(u.email || "").toLowerCase(), name, phone, status: "pending"});
+      if (error){ msg.textContent = error.message; return; }
+      location.reload();
+    };
+    /* Sign-up on the staff page: keep the session, then show the request box */
+    staffSignup = async function(){
+      const email = document.getElementById("aemail").value.trim();
+      const pw = document.getElementById("apw").value;
+      if (!email || pw.length < 6) return ($("lerr").textContent = "Enter your email and a password of at least 6 characters.");
+      const {error} = await sb.auth.signUp({email, password: pw});
+      if (error) return ($("lerr").textContent = error.message);
+      const {error: e2} = await sb.auth.signInWithPassword({email, password: pw});
+      if (e2) return ($("lerr").textContent = "Account created. Now sign in with your email and password.");
+      start();
+    };
+  }
+
+  /* Staff: the earnings tab, and the product notice */
+  const viewMyEarn21 = () => {
+    const rows = D.myEarn || [];
+    const fee = (D.pub && D.pub.staffFeePct != null) ? D.pub.staffFeePct : 10;
+    const gross = rows.reduce((n, e) => n + (e.gross || 0), 0);
+    const net = rows.reduce((n, e) => n + (e.net || 0), 0);
+    const name = id => (D.products.find(p => p.id === id) || {}).name || id;
+    return `<div class="stats">
+        <div class="stat"><b>${money(gross)}</b><span>Sales of your products</span></div>
+        <div class="stat"><b>${money(net)}</b><span>Your earnings</span></div></div>
+      <div class="card"><h3>Your earnings</h3>
+        <p class="muted">Platform fee on your products: <b>${fee}%</b>. Your earnings are counted when an order is delivered and the cash is collected.</p>
+        <div class="scroll" style="margin-top:10px"><table>
+          <tr><th>Date</th><th>Order</th><th>Product</th><th>Sale</th><th>Fee</th><th>You get</th></tr>
+          ${rows.map(e => `<tr><td>${new Date(e.created).toLocaleDateString()}</td><td>${esc(e.order_id)}</td><td>${esc(name(e.product_id))}</td>
+            <td>${money(e.gross)}</td><td>${money(e.fee)}</td><td><b>${money(e.net)}</b></td></tr>`).join("")
+            || `<tr><td colspan="6" class="muted">No earnings yet.</td></tr>`}
+        </table></div></div>`;
+  };
+  const loadMyEarn21 = async () => {
+    const [{data: rows, error}, cfg] = await Promise.all([
+      sb.from("staff_earnings").select("*").order("created", {ascending: false}),
+      DB.getConfig("public")]);
+    if (error) throw new Error(error.message);
+    D.myEarn = rows || []; D.pub = {...(D.pub || {}), ...cfg};
+  };
+
+  /* Owner: staff requests, approved staff, commission, automatic removal */
+  const loadStaffExtra21 = async () => {
+    const [req, st, earn, cfg] = await Promise.all([
+      sb.from("staff_requests").select("*").eq("status", "pending").then(r => r.data || []),
+      sb.from("staff").select("*").then(r => r.data || []),
+      sb.from("staff_earnings").select("*").then(r => r.data || []),
+      DB.getConfig("public")]);
+    D.requests = req; D.staffList = st; D.staff = st; D.earn = earn; D.pub = {...(D.pub || {}), ...cfg};
+  };
+  const loadAll21 = loadAll;
+  loadAll = async function(){
+    await loadAll21();
+    if (STAFF || IS_STAFF_PAGE) return;
+    try { await sb.rpc("cleanup_inactive_staff"); } catch (e) {}
+    try { await loadStaffExtra21(); } catch (e) { flash("Could not load staff data: " + e.message, false); }
+    paint();
+  };
+  decideStaff = async function(uid, action){
+    const r = (D.requests || []).find(x => x.uid === uid); if (!r) return;
+    if (action === "approve"){
+      const {error: e1} = await sb.from("staff").upsert({email: r.email, uid: r.uid, name: r.name, approved: new Date().toISOString()});
+      if (e1) return flash("Could not approve: " + e1.message, false);
+    }
+    const {error} = await sb.from("staff_requests").update({status: action === "approve" ? "approved" : "rejected", decided: new Date().toISOString()}).eq("uid", uid);
+    if (error) return flash("Could not update the request: " + error.message, false);
+    flash(action === "approve" ? "Staff approved. They can now open the staff page." : "Request rejected.", true);
+    await loadAll();
+  };
+  saveFee21 = async function(ev){
+    ev.preventDefault();
+    const v = parseFloat(ev.target.elements.fee.value);
+    if (isNaN(v) || v < 0 || v > 100) return flash("Enter a fee between 0 and 100.", false);
+    try { await DB.setConfig("public", {staffFeePct: v}); } catch (e){ return flash("Could not save: " + e.message, false); }
+    flash("Commission saved.", true);
+    await loadAll();
+  };
+  const viewStaffMgmt21 = () => {
+    const reqs = D.requests || [], list = D.staffList || [], earn = D.earn || [];
+    const fee = (D.pub && D.pub.staffFeePct != null) ? D.pub.staffFeePct : 10;
+    const feeIncome = earn.reduce((n, e) => n + (e.fee || 0), 0);
+    return `<div class="card"><h3>Staff requests (${reqs.length})</h3>
+        ${reqs.map(r => `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <div style="flex:1;min-width:180px"><b>${esc(r.name || "")}</b><div class="muted">${esc(r.email)} ${esc(r.phone || "")}</div></div>
+          <div style="white-space:nowrap"><button class="btn y" onclick="decideStaff('${esc(r.uid)}','approve')">Accept</button>
+          <button class="btn d" onclick="decideStaff('${esc(r.uid)}','reject')">Reject</button></div></div>`).join("")
+          || `<p class="muted">No requests waiting.</p>`}
+      </div>
+      <div class="card"><h3>Staff (${list.length})</h3><div class="scroll"><table>
+        <tr><th>Name</th><th>Email</th><th>Products</th><th>Their earnings</th><th></th></tr>
+        ${list.map(s => {
+          const prods = (D.products || []).filter(p => p.addedBy === s.uid).length;
+          const net = earn.filter(e => e.staff_uid === s.uid).reduce((n, e) => n + (e.net || 0), 0);
+          return `<tr><td>${esc(s.name || "")}</td><td>${esc(s.email)}</td><td>${prods}</td><td>${money(net)}</td>
+            <td><button class="btn d" onclick="armed(this,()=>removeStaff('${esc(s.email)}'))">Remove</button></td></tr>`;
+        }).join("") || `<tr><td colspan="5" class="muted">No staff yet.</td></tr>`}
+        </table></div>
+        <p class="muted" style="margin-top:8px">A staff member who has not added a product for 30 days is removed automatically.</p></div>
+      <div class="card"><h3>Commission on staff products</h3>
+        <form onsubmit="saveFee21(event)" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+          <div><label>Fee (%)</label><input class="f" name="fee" type="number" min="0" max="100" step="0.5" value="${fee}" style="margin:0;width:140px"></div>
+          <button class="btn y" type="submit">Save</button></form>
+        <p class="muted" style="margin-top:8px">Staff can see this fee on their own earnings page. Each delivered order of a staff product: the staff member gets the sale minus this fee.</p>
+        <p style="margin-top:8px">Fee income so far: <b>${money(feeIncome)}</b></p></div>`;
+  };
+
+  /* Tabs: the owner does not see "My earnings"; staff see only Products, Orders and My earnings */
+  drawTabs = function(){
+    const allowed = STAFF ? ["products", "orders", "myearn"] : TABS.map(x => x[0]).filter(k => k !== "myearn");
+    const list = TABS.filter(x => allowed.includes(x[0]));
+    $("tabs").innerHTML = list.map(([k, l]) => `<button class="${TAB === k ? "on" : ""}" onclick="goTab('${k}')">${l}</button>`).join("");
+  };
+
+  const paint21 = paint;
+  paint = function(){
+    if (!D.loading && TAB === "staffmgmt" && !STAFF){ $("main").innerHTML = viewStaffMgmt21(); return; }
+    if (!D.loading && TAB === "myearn" && STAFF){
+      if (!D.myEarnReady){
+        D.myEarnReady = true;
+        loadMyEarn21().then(paint).catch(e => flash("Could not load earnings: " + e.message, false));
+        $("main").innerHTML = `<div class="card"><p class="muted">Loading…</p></div>`;
+        return;
+      }
+      $("main").innerHTML = viewMyEarn21(); return;
+    }
+    paint21();
+    if (!D.loading && !STAFF && !IS_STAFF_PAGE && (D.requests || []).length){
+      $("main").insertAdjacentHTML("afterbegin", `<div class="card" style="border-left:6px solid #FFC914;margin-bottom:12px">
+        🔔 <b>${D.requests.length}</b> staff request(s) waiting. <button class="btn y" onclick="goTab('staffmgmt')">Open Staff</button></div>`);
+    }
+    if (!D.loading && STAFF && TAB === "products"){
+      $("main").insertAdjacentHTML("afterbegin", `<div class="card" style="margin-bottom:12px;color:var(--muted)">Products you add are sold by cash on delivery only. Your earnings are shown in My earnings.</div>`);
+    }
+  };
+
+  /* Each product records when it was added (used for the 30-day rule) */
+  const dbSet21 = DB.set;
+  DB.set = async function(col, id, data){
+    if (col === "products"){
+      const cur = (D.products || []).find(p => p.id === id);
+      if (!cur) data = {...data, addedAt: new Date().toISOString()};
+    }
+    return dbSet21(col, id, data);
+  };
+
+  /* Staff use their user id (not the email) to own products */
+  const startR21 = start;
+  start = async function(){
+    const r = await startR21();
+    const {data} = await sb.auth.getSession();
+    if (data.session) ME = String(data.session.user.id).toLowerCase();
+    return r;
+  };
+}
+
 </script>
 </body>
 </html>
