@@ -100,7 +100,7 @@ body.dark .tabs button.on{border-bottom-color:#FFC914}
 </head>
 <body>
 
-<div id="login" class="card login" style="display:none">
+<div id="login" class="card login" style="display:block">
   <h2 style="margin-bottom:6px">Xkart Admin</h2>
   <p class="muted" style="margin-bottom:12px">Enter the admin PIN.</p>
   <label>Owner email</label>
@@ -124,6 +124,11 @@ body.dark .tabs button.on{border-bottom-color:#FFC914}
 </div>
 
 <script>
+window.addEventListener("error", e => {
+  const l = document.getElementById("lerr"), box = document.getElementById("login");
+  if (box) box.style.display = "block";
+  if (l) l.textContent = "Page error: " + (e.message || "unknown") + (e.lineno ? " (line " + e.lineno + ")" : "");
+});
 /* ===================== SETTINGS ===================== */
 const XK = {
   SUPABASE_URL: "https://ggbwibolxhftolezgfxs.supabase.co",
@@ -618,8 +623,9 @@ if (sb) {
   doLogout = async function(){ await sb.auth.signOut(); location.reload(); };
   $("apw").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
   sb.auth.getSession().then(({data}) => {
-    if (data.session){ start(); } else { $("login").style.display = "block"; }
-  });
+    if (data.session){ start().catch(e => { $("login").style.display = "block"; $("lerr").textContent = "Could not open: " + e.message; }); }
+    else { $("login").style.display = "block"; }
+  }).catch(e => { $("login").style.display = "block"; $("lerr").textContent = "Could not connect: " + e.message; });
 } else if (sessionStorage.getItem("xk_admin") === "1") start();
 
 /* ---- Orders: cancel restores stock; view UPI payment screenshots ---- */
@@ -2622,3 +2628,6 @@ if (sb) {
     return startR20();
   };
 }
+</script>
+</body>
+</html>
