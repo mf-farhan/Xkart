@@ -2827,6 +2827,63 @@ if (sb) {
   };
 }
 
+
+/* ===================== Round 22: staff page sign-in, clear messages, how-to text ===================== */
+if (sb) {
+  const friendlyAuthError = e => {
+    const m = String((e && e.message) || "").toLowerCase();
+    if (m.includes("already registered") || m.includes("already been registered") || m.includes("already exists"))
+      return "This email already has an account. Use Sign in with your password.";
+    if (m.includes("invalid login") || m.includes("invalid credentials"))
+      return "Email or password is wrong. If you have not created an account yet, press Create staff account first.";
+    if (m.includes("email not confirmed"))
+      return "This account's email is not confirmed yet. Ask the owner to confirm it, then sign in.";
+    if (m.includes("rate limit") || m.includes("too many"))
+      return "Too many attempts. Wait a few minutes and try again.";
+    if (m.includes("password"))
+      return "Password must be at least 6 characters.";
+    if (m.includes("invalid") && m.includes("email"))
+      return "Please enter a valid email address.";
+    return "Could not continue: " + ((e && e.message) || "unknown error") + ". Please try again.";
+  };
+
+  doLogin = async function(){
+    const email = $("aemail").value.trim().toLowerCase();
+    const pw = $("apw").value;
+    if (!email || !pw){ $("lerr").textContent = "Enter your email and password."; return; }
+    const {error} = await sb.auth.signInWithPassword({email, password: pw});
+    if (error){ $("lerr").textContent = friendlyAuthError(error); return; }
+    $("lerr").textContent = "";
+    start();
+  };
+
+  staffSignup = async function(){
+    const email = $("aemail").value.trim().toLowerCase();
+    const pw = $("apw").value;
+    if (!email || pw.length < 6){ $("lerr").textContent = "Enter your email and a password of at least 6 characters."; return; }
+    $("lerr").textContent = "Creating your account…";
+    const {data, error} = await sb.auth.signUp({email, password: pw});
+    if (error){ $("lerr").textContent = friendlyAuthError(error); return; }
+    if (!(data && data.session)){
+      const {error: e2} = await sb.auth.signInWithPassword({email, password: pw});
+      if (e2){ $("lerr").textContent = friendlyAuthError(e2); return; }
+    }
+    $("lerr").textContent = "";
+    start();
+  };
+
+  /* How to use this page, shown on the sign-in card */
+  const guide22 = document.createElement("div");
+  guide22.style.cssText = "background:#FFF8DB;border-left:5px solid #FFC914;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px;line-height:1.6";
+  guide22.innerHTML = `<b>ഈ പേജ് ഉപയോഗിക്കുന്ന വിധം</b><br>
+    1. ആദ്യമായാണെങ്കിൽ: ഇമെയിലും പാസ്‌വേഡും (6 അക്ഷരത്തിൽ കുറയരുത്) നൽകി <b>Create staff account</b> അമർത്തുക.<br>
+    2. പേരും ഫോണും നൽകി <b>Send request</b> അമർത്തുക. Owner അംഗീകരിക്കുന്നതുവരെ "Waiting for approval" എന്ന് കാണും.<br>
+    3. Owner അംഗീകരിച്ചാൽ, ഇതേ ഇമെയിലും പാസ്‌വേഡും നൽകി <b>Sign in</b> അമർത്തുക. Products, Orders, My earnings ടാബുകൾ തുറക്കും.<br>
+    4. അക്കൗണ്ട് നേരത്തെ ഉണ്ടെങ്കിൽ നേരിട്ട് <b>Sign in</b> മാത്രം.<br>
+    5. ഇത് സ്റ്റാഫ് പേജ് ആണ്. ഉപഭോക്താവ് ആണെങ്കിൽ കടയുടെ User page ലിങ്ക് ഉപയോഗിക്കുക.`;
+  $("login").insertBefore(guide22, $("login").children[1] || null);
+}
+
 </script>
 </body>
 </html>
