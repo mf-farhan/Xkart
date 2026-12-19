@@ -125,6 +125,7 @@ body.dark .tabs button.on{border-bottom-color:#FFC914}
 </div>
 
 <script>
+const OWNER_EMAIL = "zovark62@gmail.com";
 window.addEventListener("error", e => {
   const l = document.getElementById("lerr"), box = document.getElementById("login");
   if (box) box.style.display = "block";
@@ -137,7 +138,7 @@ const XK = {
   FIREBASE_CONFIG: null,          // not used when Supabase is set
   CURRENCY: "₹",
   ADMIN_PIN: "xkart123",          // change this
-  STORE: {name: "Xkart", email: "zovark62@gmail.com", address: "Pavanna, PO Poovathikkal, Areekode, Malappuram, Kerala, India"}
+  STORE: {name: "Xkart", email: OWNER_EMAIL, address: "Pavanna, PO Poovathikkal, Areekode, Malappuram, Kerala, India"}
 };
 
 /* ===================== HELPERS ===================== */
@@ -1520,7 +1521,6 @@ importCsv = async function(file){
 
 /* ===================== Round 9: owner check, one dashboard, storefront fixes ===================== */
 if (sb) {
-  const OWNER_EMAIL = "zovark62@gmail.com";
   /* Only the owner account may use the admin. Anyone else is signed out at once with a clear message. */
   start = async function(){
     const {data} = await sb.auth.getSession();
@@ -2204,7 +2204,7 @@ if (sb) {
 if (sb) {
   var STAFF = false;
   const withT = (promise, ms) => Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("Timed out. Check your internet connection.")), ms))]);
-  const OWNER = "zovark62@gmail.com";
+  const OWNER = OWNER_EMAIL;
   const dl = (name, text, type) => { const x = document.createElement("a"); x.href = URL.createObjectURL(new Blob([text], {type})); x.download = name; x.click(); };
   const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
@@ -2615,7 +2615,7 @@ if (sb) {
   start = async function(){
     const {data} = await sb.auth.getSession();
     const email = data.session ? String(data.session.user.email || "").toLowerCase() : "";
-    if (email === "zovark62@gmail.com"){
+    if (email === OWNER_EMAIL){
       await sb.auth.signOut();
       $("login").style.display = "block";
       $("lerr").textContent = "This is the staff page. Owner: please use the admin page link.";
@@ -2628,7 +2628,7 @@ if (sb) {
 /* ===================== Round 21: staff requests, approval, commission, auto-removal ===================== */
 if (sb) {
   const IS_STAFF_PAGE = /staff\.html$/i.test(location.pathname);
-  const OWNER21 = "zovark62@gmail.com";
+  const OWNER21 = OWNER_EMAIL;
   if (!TABS.some(x => x[0] === "staffmgmt") && !IS_STAFF_PAGE) TABS.push(["staffmgmt", "Staff"]);
   if (!TABS.some(x => x[0] === "myearn")) TABS.push(["myearn", "My earnings"]);
 

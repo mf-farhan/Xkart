@@ -264,6 +264,7 @@ body.dark .btn-y,body.dark .btn-y:hover{background:#FFC914;color:#1F2937}
 <div id="errbox"></div>
 
 <script>
+const OWNER_EMAIL = "zovark62@gmail.com";
 /* =========================================================
    SETTINGS
    ========================================================= */
@@ -274,7 +275,7 @@ const XK = {
   CURRENCY: "₹",
   STORE: {
     name: "Xkart",
-    email: "zovark62@gmail.com",
+    email: OWNER_EMAIL,
     address: "Pavanna, PO Poovathikkal, Areekode, Malappuram, Kerala, India"
   }
 };
@@ -2933,6 +2934,20 @@ checkoutBox = function(){
   const note = `<p class="muted" style="font-size:13px;margin-bottom:8px">Cash on delivery is not available for this order. Please pay by UPI.</p>`;
   return note + h.replace(/<label><input type="radio" name="pm"[^>]*onchange="setPay\('cod'\)"> Cash on delivery<\/label>/g, "");
 };
+
+/* UPI QR and UPI ID: set by the owner in admin Settings → Payment details */
+const applyUpi24 = () => {
+  const qr = (S.pub && S.pub.upiQr) || "farmpay-qr.jpg";
+  document.querySelectorAll('img[src="farmpay-qr.jpg"], img[data-upi]').forEach(img => {
+    img.dataset.upi = "1";
+    if (img.src.indexOf(qr) === -1) img.src = qr;
+    const next = img.nextElementSibling;
+    if (S.pub && S.pub.upiId && !(next && next.classList.contains("upi-id")))
+      img.insertAdjacentHTML("afterend", `<div class="upi-id muted" style="text-align:center;margin-top:6px">UPI ID: <b>${esc(S.pub.upiId)}</b></div>`);
+  });
+};
+const renderBase24 = render;
+render = function(){ renderBase24(); applyUpi24(); };
 
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";

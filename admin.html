@@ -124,6 +124,7 @@ body.dark .tabs button.on{border-bottom-color:#FFC914}
 </div>
 
 <script>
+const OWNER_EMAIL = "zovark62@gmail.com";
 window.addEventListener("error", e => {
   const l = document.getElementById("lerr"), box = document.getElementById("login");
   if (box) box.style.display = "block";
@@ -136,7 +137,7 @@ const XK = {
   FIREBASE_CONFIG: null,          // not used when Supabase is set
   CURRENCY: "₹",
   ADMIN_PIN: "xkart123",          // change this
-  STORE: {name: "Xkart", email: "zovark62@gmail.com", address: "Pavanna, PO Poovathikkal, Areekode, Malappuram, Kerala, India"}
+  STORE: {name: "Xkart", email: OWNER_EMAIL, address: "Pavanna, PO Poovathikkal, Areekode, Malappuram, Kerala, India"}
 };
 
 /* ===================== HELPERS ===================== */
@@ -1519,7 +1520,6 @@ importCsv = async function(file){
 
 /* ===================== Round 9: owner check, one dashboard, storefront fixes ===================== */
 if (sb) {
-  const OWNER_EMAIL = "zovark62@gmail.com";
   /* Only the owner account may use the admin. Anyone else is signed out at once with a clear message. */
   start = async function(){
     const {data} = await sb.auth.getSession();
@@ -2203,7 +2203,7 @@ if (sb) {
 if (sb) {
   var STAFF = false;
   const withT = (promise, ms) => Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error("Timed out. Check your internet connection.")), ms))]);
-  const OWNER = "zovark62@gmail.com";
+  const OWNER = OWNER_EMAIL;
   const dl = (name, text, type) => { const x = document.createElement("a"); x.href = URL.createObjectURL(new Blob([text], {type})); x.download = name; x.click(); };
   const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
@@ -2619,7 +2619,7 @@ if (sb) {
     const {data} = await sb.auth.getSession();
     if (!data.session){ $("login").style.display = "block"; return; }
     const email = String(data.session.user.email || "").toLowerCase();
-    if (email !== "zovark62@gmail.com"){
+    if (email !== OWNER_EMAIL){
       await sb.auth.signOut();
       $("login").style.display = "block";
       $("lerr").textContent = "This is the owner admin page. Staff: open the staff page link. Customers: open the user page link.";
@@ -2632,7 +2632,7 @@ if (sb) {
 /* ===================== Round 21: staff requests, approval, commission, auto-removal ===================== */
 if (sb) {
   const IS_STAFF_PAGE = /staff\.html$/i.test(location.pathname);
-  const OWNER21 = "zovark62@gmail.com";
+  const OWNER21 = OWNER_EMAIL;
   if (!TABS.some(x => x[0] === "staffmgmt") && !IS_STAFF_PAGE) TABS.push(["staffmgmt", "Staff"]);
   if (!TABS.some(x => x[0] === "myearn")) TABS.push(["myearn", "My earnings"]);
 
@@ -3035,8 +3035,22 @@ if (sb) {
           <label class="check"><input type="checkbox" name="sellerCod" ${sellerCod ? "checked" : ""}> Cash on delivery also for products added by sellers</label>
           <p class="muted" style="font-size:13px;margin:6px 0 10px">Seller products are paid by UPI by default. If you turn on cash for sellers, the cash is collected by the person who delivers, so it carries more risk. Keep it off unless you are sure.</p>
           <button class="btn y" type="submit">Save</button>
+        </form></div>
+        <div class="card"><h3>Payment details (shown to customers)</h3>
+        <form onsubmit="savePaymentDetails24(event)">
+          <label>UPI ID</label><input class="f" name="upiId" placeholder="name@bank" value="${esc(pub.upiId || "")}">
+          <label>QR image link (leave empty to keep the current QR image)</label><input class="f" name="upiQr" placeholder="https://..." value="${esc(pub.upiQr || "")}">
+          <button class="btn y" type="submit">Save</button>
         </form></div>`);
     }
+  };
+  savePaymentDetails24 = async function(ev){
+    ev.preventDefault();
+    const f = ev.target.elements;
+    try { await DB.setConfig("public", {upiId: f.upiId.value.trim(), upiQr: f.upiQr.value.trim()}); }
+    catch (e){ return flash("Could not save: " + e.message, false); }
+    flash("Payment details saved.", true);
+    await loadAll();
   };
   savePayments24 = async function(ev){
     ev.preventDefault();
