@@ -2831,6 +2831,223 @@ if (sb) {
   };
 }
 
+
+/* ===================== Round 23: delivery staff, payouts to sellers (no cash handling) ===================== */
+if (sb) {
+  const IS_STAFF_PAGE23 = /staff\.html$/i.test(location.pathname);
+  const money23 = v => money(v || 0);
+  const isSellerOrder23 = o => (o.items || []).some(i => { const p = (D.products || []).find(x => x.id === i.id); return p && p.addedBy && p.addedBy !== "owner"; });
+  const last4 = a => a ? "••••" + String(a).slice(-4) : "-";
+
+  /* ---------- Owner (admin page) ---------- */
+  const viewStaffMgmt23 = () => {
+    const reqs = D.requests || [], list = D.staffList || [], earn = D.earn || [];
+    const fee = (D.pub && D.pub.staffFeePct != null) ? D.pub.staffFeePct : 10;
+    const roleName = r => r === "delivery" ? "Delivery" : "Seller";
+    return `<div class="card"><h3>Staff requests (${reqs.length})</h3>
+        ${reqs.map(r => `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <div style="flex:1;min-width:180px"><b>${esc(r.name || "")}</b> <span class="tag">${roleName(r.role)}</span>
+          <div class="muted">${esc(r.email)} ${esc(r.phone || "")}${r.bank ? ` · Bank ${last4(r.bank.acc)} · IFSC ${esc(r.bank.ifsc || "")}` : ""}</div></div>
+          <div style="white-space:nowrap"><button class="btn y" onclick="decideStaff23('${esc(r.uid)}','approve')">Accept</button>
+          <button class="btn d" onclick="decideStaff23('${esc(r.uid)}','reject')">Reject</button></div></div>`).join("")
+          || `<p class="muted">No requests waiting.</p>`}
+      </div>
+      <div class="card"><h3>Staff (${list.length})</h3><div class="scroll"><table>
+        <tr><th>Name</th><th>Role</th><th>Email</th><th>Products</th><th>Earned (net)</th><th></th></tr>
+        ${list.map(s => {
+          const prods = (D.products || []).filter(p => p.addedBy === s.uid).length;
+          const net = earn.filter(e => e.staff_uid === s.uid).reduce((n, e) => n + (e.net || 0), 0);
+          return `<tr><td>${esc(s.name || "")}</td><td>${roleName(s.role)}</td><td>${esc(s.email)}</td><td>${prods}</td><td>${money23(net)}</td>
+            <td><button class="btn d" onclick="armed(this,()=>removeStaff('${esc(s.email)}'))">Remove</button></td></tr>`;
+        }).join("") || `<tr><td colspan="6" class="muted">No staff yet.</td></tr>`}
+        </table></div>
+        <p class="muted" style="margin-top:8px">A seller who has not added a product for 30 days is removed automatically. Delivery staff are not affected.</p></div>
+      <div class="card"><h3>Commission on seller products</h3>
+        <form onsubmit="saveFee21(event)" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+          <div><label>Fee (%)</label><input class="f" name="fee" type="number" min="0" max="100" step="0.5" value="${fee}" style="margin:0;width:140px"></div>
+          <button class="btn y" type="submit">Save</button></form>
+        <p class="muted" style="margin-top:8px">Counted once you mark an order's payment as received.</p></div>
+      <div class="card"><h3>Monthly payout to sellers</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+          <div><label>Month</label><input class="f" type="month" id="payMonth" value="${new Date().toISOString().slice(0, 7)}" style="margin:0"></div>
+          <button class="btn y" onclick="payoutCsv23()">Download payout file</button></div>
+        <p class="muted" style="margin-top:8px">One row per seller: name, bank account, IFSC and the amount to pay. Upload this file once a month to your bank's bulk transfer page.</p></div>`;
+  };
+  decideStaff23 = async function(uid, action){
+    const r = (D.requests || []).find(x => x.uid === uid); if (!r) return;
+    if (action === "approve"){
+      const {error: e1} = await sb.from("staff").upsert({email: r.email, uid: r.uid, name: r.name, role: r.role || "seller", bank: r.bank || null, approved: new Date().toISOString()});
+      if (e1) return flash("Could not approve: " + e1.message, false);
+    }
+    const {error} = await sb.from("staff_requests").update({status: action === "approve" ? "approved" : "rejected", decided: new Date().toISOString()}).eq("uid", uid);
+    if (error) return flash("Could not update the request: " + error.message, false);
+    flash(action === "approve" ? "Approved." : "Request rejected.", true);
+    await loadAll();
+  };
+  payoutCsv23 = function(){
+    const m = document.getElementById("payMonth").value;
+    const rows = (D.earn || []).filter(e => String(e.created).slice(0, 7) === m);
+    const by = {};
+    rows.forEach(e => { const g = by[e.staff_uid] || (by[e.staff_uid] = {gross: 0, fee: 0, net: 0, orders: new Set()});
+      g.gross += e.gross || 0; g.fee += e.fee || 0; g.net += e.net || 0; g.orders.add(e.order_id); });
+    const cell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [["Name", "Email", "Account holder", "Account number", "IFSC", "Orders", "Sales", "Fee", "Amount to pay"].map(cell).join(",")];
+    Object.entries(by).forEach(([uid, g]) => {
+      const s = (D.staffList || []).find(x => x.uid === uid) || {};
+      const b = s.bank || {};
+      lines.push([s.name || "", s.email || "", b.holder || s.name || "", b.acc || "", b.ifsc || "", g.orders.size,
+        g.gross.toFixed(2), g.fee.toFixed(2), g.net.toFixed(2)].map(cell).join(","));
+    });
+    const x = document.createElement("a");
+    x.href = URL.createObjectURL(new Blob([lines.join("\n")], {type: "text/csv"}));
+    x.download = `seller-payout-${m}.csv`; x.click();
+  };
+  assignDelivery = async function(orderId, uid){
+    try { await DB.set("orders", orderId, {deliveryUid: uid || ""}); } catch (e){ return flash("Could not assign: " + e.message, false); }
+    flash(uid ? "Delivery person assigned." : "Assignment removed.", true);
+    await loadAll();
+  };
+
+  /* ---------- Delivery staff (staff page): deliver only, never handle money ---------- */
+  const viewDeliveries23 = () => {
+    const orders = (D.orders || []).filter(o => o.status !== "Cancelled");
+    return `<div class="card" style="margin-bottom:12px;background:#FFF8DB">You only deliver. All these orders are already paid online, so do not collect any money.</div>` +
+      orders.map(o => {
+        const c = o.customer || {};
+        return `<div class="order">
+          <div class="row"><div><b>${esc(o.id)}</b> <span class="tag">${esc(o.status)}</span></div></div>
+          <div style="margin:8px 0;font-size:14px">${esc(c.name || "")} · ${esc(c.phone || "")}<br>${esc(c.address || "")}
+            ${c.location ? `<br><a target="_blank" href="https://maps.google.com/?q=${c.location.lat},${c.location.lng}">Open on map</a>` : ""}</div>
+          <div style="font-size:14px">${(o.items || []).map(i => `${esc(i.name)} × ${i.qty}`).join("<br>")}</div>
+          <div class="acts">
+            <button class="btn o" onclick="deliverySetStatus('${esc(o.id)}','Shipped')">Out for delivery</button>
+            <button class="btn y" onclick="deliverySetStatus('${esc(o.id)}','Delivered')">Delivered</button>
+          </div></div>`;
+      }).join("") || `<p class="muted">No deliveries assigned to you.</p>`;
+  };
+  deliverySetStatus = async function(orderId, status){
+    try { await DB.set("orders", orderId, {status}); } catch (e){ return flash("Could not update: " + e.message, false); }
+    flash("Status updated: " + status, true);
+    await loadAll();
+  };
+
+  /* ---------- Paint ---------- */
+  const paint23 = paint;
+  paint = function(){
+    if (!D.loading && !STAFF && !IS_STAFF_PAGE23 && TAB === "staffmgmt"){ $("main").innerHTML = viewStaffMgmt23(); return; }
+    if (!D.loading && IS_STAFF_PAGE23 && window.STAFF_ROLE === "delivery" && TAB === "deliveries"){ $("main").innerHTML = viewDeliveries23(); return; }
+    paint23();
+    if (!D.loading && !STAFF && !IS_STAFF_PAGE23 && TAB === "orders"){
+      const deliverers = (D.staffList || []).filter(s => s.role === "delivery");
+      document.querySelectorAll("#main .order").forEach(el => {
+        const id = el.querySelector("b") ? el.querySelector("b").textContent : "";
+        const o = (D.orders || []).find(x => x.id === id); if (!o || !isSellerOrder23(o)) return;
+        el.insertAdjacentHTML("beforeend", `<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="muted">Seller order · delivery person:</span>
+          <select onchange="assignDelivery('${esc(o.id)}',this.value)" style="margin:0;width:auto">
+            <option value="">Not assigned</option>
+            ${deliverers.map(s => `<option value="${esc(s.uid)}" ${o.deliveryUid === s.uid ? "selected" : ""}>${esc(s.name || s.email)}</option>`).join("")}
+          </select></div>`);
+      });
+    }
+  };
+
+  /* ---------- Staff page: role, bank details on the request box, role-based tabs ---------- */
+  if (IS_STAFF_PAGE23){
+    TABS.push(["deliveries", "Deliveries"]);
+    const startR23 = start;
+    start = async function(){
+      const {data} = await sb.auth.getSession();
+      if (data.session){
+        const {data: r} = await sb.from("staff").select("role").eq("uid", data.session.user.id);
+        window.STAFF_ROLE = (r && r[0] && r[0].role) || "seller";
+      }
+      const res = await startR23();
+      const pb = document.getElementById("pendingBox");
+      if (pb && pb.style.display === "block" && pb.querySelector("#rqName") && !pb.querySelector("#rqRole")){
+        const wrap = document.createElement("div");
+        wrap.innerHTML = `<label>I am</label>
+          <select id="rqRole" class="f"><option value="seller">A seller (I add products)</option><option value="delivery">Delivery staff (I deliver orders)</option></select>
+          <div id="rqBank">
+            <label>Bank account holder name</label><input class="f" id="rqHolder">
+            <label>Bank account number</label><input class="f" id="rqAcc" inputmode="numeric">
+            <label>IFSC code</label><input class="f" id="rqIfsc">
+            <p class="muted" style="font-size:13px">Used only to pay your earnings every month. The owner can see this, nobody else.</p>
+          </div>`;
+        const btn = pb.querySelector("button"); btn.before(wrap);
+        document.getElementById("rqRole").onchange = e => { document.getElementById("rqBank").style.display = e.target.value === "seller" ? "block" : "none"; };
+      }
+      return res;
+    };
+    sendStaffRequest = async function(){
+      const name = document.getElementById("rqName").value.trim();
+      const phone = document.getElementById("rqPhone").value.trim();
+      const role = (document.getElementById("rqRole") || {}).value || "seller";
+      const msg = document.getElementById("rqMsg");
+      if (!name){ msg.textContent = "Please enter your name."; return; }
+      let bank = null;
+      if (role === "seller"){
+        const holder = (document.getElementById("rqHolder") || {}).value.trim();
+        const acc = (document.getElementById("rqAcc") || {}).value.replace(/\s/g, "");
+        const ifsc = ((document.getElementById("rqIfsc") || {}).value || "").trim().toUpperCase();
+        if (!holder || !/^\d{6,20}$/.test(acc) || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)){
+          msg.textContent = "Please enter the account holder name, a valid account number and a valid IFSC code.";
+          return;
+        }
+        bank = {holder, acc, ifsc};
+      }
+      const {data} = await sb.auth.getSession(); const u = data.session.user;
+      const {error} = await sb.from("staff_requests").insert({uid: u.id, email: String(u.email || "").toLowerCase(), name, phone, role, bank, status: "pending"});
+      if (error){ msg.textContent = error.message; return; }
+      location.reload();
+    };
+    drawTabs = function(){
+      const role = window.STAFF_ROLE || "seller";
+      const allowed = role === "delivery" ? ["deliveries"] : ["products", "orders", "myearn"];
+      const list = TABS.filter(x => allowed.includes(x[0]));
+      $("tabs").innerHTML = list.map(([k, l]) => `<button class="${TAB === k ? "on" : ""}" onclick="goTab('${k}')">${l}</button>`).join("");
+      if (!allowed.includes(TAB)) TAB = allowed[0];
+    };
+  }
+}
+
+
+/* ===================== Round 24: payment options and the seller flag ===================== */
+if (sb) {
+  const dbSet24 = DB.set;
+  DB.set = async function(col, id, data){
+    if (col === "products"){
+      const cur = (D.products || []).find(p => p.id === id);
+      const addedBy = cur && cur.addedBy ? cur.addedBy : (STAFF ? ME : "owner");
+      data = {...data, seller: addedBy !== "owner"};
+    }
+    return dbSet24(col, id, data);
+  };
+  const paint24 = paint;
+  paint = function(){
+    paint24();
+    if (!D.loading && !STAFF && TAB === "settings"){
+      const pub = D.pub || {};
+      const cod = pub.codEnabled !== false, sellerCod = pub.sellerCod === true;
+      $("main").insertAdjacentHTML("beforeend", `<div class="card"><h3>Payment options</h3>
+        <form onsubmit="savePayments24(event)">
+          <label class="check"><input type="checkbox" name="cod" ${cod ? "checked" : ""}> Cash on delivery (on for the whole store)</label>
+          <label class="check"><input type="checkbox" name="sellerCod" ${sellerCod ? "checked" : ""}> Cash on delivery also for products added by sellers</label>
+          <p class="muted" style="font-size:13px;margin:6px 0 10px">Seller products are paid by UPI by default. If you turn on cash for sellers, the cash is collected by the person who delivers, so it carries more risk. Keep it off unless you are sure.</p>
+          <button class="btn y" type="submit">Save</button>
+        </form></div>`);
+    }
+  };
+  savePayments24 = async function(ev){
+    ev.preventDefault();
+    const f = ev.target.elements;
+    try { await DB.setConfig("public", {codEnabled: f.cod.checked, sellerCod: f.sellerCod.checked}); }
+    catch (e){ return flash("Could not save: " + e.message, false); }
+    flash("Payment options saved.", true);
+    await loadAll();
+  };
+}
+
 </script>
 </body>
 </html>

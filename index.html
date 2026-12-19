@@ -2915,6 +2915,25 @@ accountPage = function(){
   return h.slice(0, i) + panel + h.slice(i);
 };
 
+
+/* ===================== Round 24: cash on delivery on/off (set by the owner) ===================== */
+const codAllowed24 = () => {
+  const pub = S.pub || {};
+  if (pub.codEnabled === false) return false;
+  const sellerInCart = Object.keys(cart).some(id => (findP(id) || {}).seller);
+  if (sellerInCart && pub.sellerCod !== true) return false;
+  return true;
+};
+const checkoutBase24 = checkoutBox;
+checkoutBox = function(){
+  const ok = codAllowed24();
+  if (!ok && S.payMethod === "cod") S.payMethod = "upi";
+  const h = checkoutBase24();
+  if (ok) return h;
+  const note = `<p class="muted" style="font-size:13px;margin-bottom:8px">Cash on delivery is not available for this order. Please pay by UPI.</p>`;
+  return note + h.replace(/<label><input type="radio" name="pm"[^>]*onchange="setPay\('cod'\)"> Cash on delivery<\/label>/g, "");
+};
+
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";
   b.textContent = "Error: " + e.message + (e.lineno ? " (line " + e.lineno + ")" : "");
