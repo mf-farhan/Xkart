@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1F2A44"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#1F2A44">
 <title>Xkart</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
@@ -2948,6 +2949,57 @@ const applyUpi24 = () => {
 };
 const renderBase24 = render;
 render = function(){ renderBase24(); applyUpi24(); };
+
+
+/* ===================== Round 25: install app, WhatsApp order message, order tracking link, gallery ===================== */
+let deferredInstall25 = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall25 = e; render(); });
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+const installApp25 = async () => {
+  if (!deferredInstall25) return toast("To install: open the browser menu and tap 'Add to Home screen'");
+  deferredInstall25.prompt(); await deferredInstall25.userChoice; deferredInstall25 = null; render();
+};
+const footerBase25 = footer;
+footer = function(){
+  const btn = deferredInstall25 ? `<p style="text-align:center;margin:0 0 10px"><button class="btn-y" onclick="installApp25()">Install Xkart app</button></p>` : "";
+  return btn + footerBase25();
+};
+
+/* Track link: ?track=ORDERID opens the tracking page with the number filled in */
+const qp25 = new URLSearchParams(location.search);
+if (qp25.get("track")) { S.trackId = qp25.get("track"); S.view = "track"; }
+const trackLink25 = id => `${location.origin}${location.pathname}?track=${encodeURIComponent(id)}`;
+const trackBase25 = trackPage;
+trackPage = function(){
+  const h = trackBase25();
+  return h.replace('<input class="f" id="trackId" placeholder="Order number" style="margin:0">',
+    `<input class="f" id="trackId" placeholder="Order number" value="${esc(S.trackId || "")}" style="margin:0">`);
+};
+const viewTrack25 = view;
+view = function(){
+  const v = viewTrack25();
+  if (S.view === "track" && S.trackId){ const id = S.trackId; S.trackId = null; setTimeout(() => { const el = document.getElementById("trackId"); if (el){ el.value = id; trackOrder(); } }, 0); }
+  return v;
+};
+
+/* After an order: the thank-you page offers a WhatsApp message and a tracking link */
+const thanksBase25 = thanksPage;
+thanksPage = function(){
+  const h = thanksBase25();
+  const id = S.lastOrderId || "";
+  const wa = (S.pub && S.pub.supportWA) ? S.pub.supportWA.split("?")[0] : "";
+  const msg = `Hello, I placed order ${id}. Track it here: ${trackLink25(id)}`;
+  const extra = `<div style="margin-top:14px;display:grid;gap:8px">
+      ${wa ? `<a class="btn-y" target="_blank" rel="noopener" href="${esc(wa)}?text=${encodeURIComponent(msg)}" style="text-align:center;text-decoration:none">Send order details on WhatsApp</a>` : ""}
+      <button class="btn-o" onclick="copyText('${esc(trackLink25(id))}')">Copy tracking link</button></div>`;
+  const i = h.lastIndexOf("</div>");
+  return h.slice(0, i) + extra + h.slice(i);
+};
+
+/* Product photos: a clear main picture */
+const style25 = document.createElement("style");
+style25.textContent = `.pimg img{width:100%;max-height:340px;object-fit:contain;background:#fff;border-radius:12px}`;
+document.head.appendChild(style25);
 
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";

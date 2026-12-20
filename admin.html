@@ -3062,6 +3062,55 @@ if (sb) {
   };
 }
 
+
+/* ===================== Round 25: daily WhatsApp summary, seller performance ===================== */
+if (sb) {
+  const todayKey25 = () => new Date().toDateString();
+  const paint25 = paint;
+  paint = function(){
+    paint25();
+    if (D.loading || STAFF) return;
+    if (TAB === "dash"){
+      const today = (D.orders || []).filter(o => new Date(o.createdAt).toDateString() === todayKey25());
+      const live = today.filter(o => o.status !== "Cancelled");
+      const sales = live.reduce((n, o) => n + (o.total || 0), 0);
+      const pending = (D.orders || []).filter(o => o.status === "New" && o.payment && o.payment.status !== "Payment received").length;
+      const low = (D.products || []).filter(p => p.stock != null && p.stock <= 5).length;
+      $("main").insertAdjacentHTML("afterbegin", `<div class="card" style="margin-bottom:12px">
+        <b>Today</b>
+        <div class="muted" style="margin:4px 0 8px">${live.length} order(s) · sales ${money(sales)} · ${pending} waiting for payment · ${low} low-stock product(s)</div>
+        <button class="btn y" onclick="sendDailySummary25()">Send today's summary to my WhatsApp</button></div>`);
+    }
+    if (TAB === "staffmgmt"){
+      const orders = (D.orders || []).filter(o => o.status !== "Cancelled");
+      const rows = (D.staffList || []).map(s => {
+        const mine = (D.products || []).filter(p => p.addedBy === s.uid);
+        const ids = new Set(mine.map(p => p.id));
+        let sales = 0, count = 0;
+        orders.forEach(o => { let hit = false; (o.items || []).forEach(i => { if (ids.has(i.id)) { sales += (i.price || 0) * (i.qty || 1); hit = true; } }); if (hit) count++; });
+        const net = (D.earn || []).filter(e => e.staff_uid === s.uid).reduce((n, e) => n + (e.net || 0), 0);
+        return `<tr><td><b>${esc(s.name || s.email)}</b></td><td>${s.role === "delivery" ? "Delivery" : "Seller"}</td><td>${mine.length}</td><td>${count}</td><td>${money(sales)}</td><td>${money(net)}</td></tr>`;
+      }).join("");
+      $("main").insertAdjacentHTML("beforeend", `<div class="card"><h3>Staff performance</h3>
+        <div class="scroll"><table><tr><th>Name</th><th>Role</th><th>Products</th><th>Orders</th><th>Sales</th><th>Earned (net)</th></tr>
+        ${rows || `<tr><td colspan="6" class="muted">No staff yet.</td></tr>`}</table></div></div>`);
+    }
+  };
+  sendDailySummary25 = async function(){
+    const today = (D.orders || []).filter(o => new Date(o.createdAt).toDateString() === todayKey25());
+    const live = today.filter(o => o.status !== "Cancelled");
+    const sales = live.reduce((n, o) => n + (o.total || 0), 0);
+    const pending = (D.orders || []).filter(o => o.status === "New" && o.payment && o.payment.status !== "Payment received").length;
+    const low = (D.products || []).filter(p => p.stock != null && p.stock <= 5);
+    const priv = await DB.getConfig("private");
+    const num = String((priv && priv.whatsapp) || "").replace(/\D/g, "");
+    const msg = `Xkart summary, ${new Date().toLocaleDateString()}\nOrders: ${live.length}\nSales: Rs ${sales.toFixed(0)}\nWaiting for payment: ${pending}\nLow stock: ${low.map(p => p.name + " (" + p.stock + ")").join(", ") || "none"}`;
+    const url = `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+    if (!num) return flash("Your WhatsApp number is not set in the private settings.", false);
+    window.open(url, "_blank");
+  };
+}
+
 </script>
 </body>
 </html>
