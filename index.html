@@ -3076,11 +3076,23 @@ addCart = function(id, n = 1){
 
 /* ===================== Round 27: install bar at the very top, animations ===================== */
 const isInstalled27 = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+const installNow27 = async () => {
+  if (deferredInstall25){
+    deferredInstall25.prompt();
+    const choice = await deferredInstall25.userChoice;
+    deferredInstall25 = null;
+    if (choice && choice.outcome === "accepted") toast("Xkart installed");
+    render();
+    return;
+  }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  if (ios) return toast("On iPhone: tap Share, then 'Add to Home Screen'");
+  toast("Please wait a moment and press Install again");
+  setTimeout(() => render(), 1500);
+};
 const installBar27 = () => {
   if (isInstalled27()) return "";
-  const btn = deferredInstall25 ? `<button onclick="installApp25()">Install app</button>`
-    : `<button onclick="toast('Chrome menu (⋮) → Add to Home screen')">How to install</button>`;
-  return `<div class="xk-installbar"><span>📲 Get the Xkart app on your phone</span>${btn}</div>`;
+  return `<div class="xk-installbar"><span>📲 Get the Xkart app on your phone</span><button onclick="installNow27()">Install app</button></div>`;
 };
 const headerBase27 = header;
 header = function(){ return installBar27() + headerBase27(); };
