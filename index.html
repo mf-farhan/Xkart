@@ -251,7 +251,9 @@ body.dark .btn-y,body.dark .btn-y:hover{background:#FFC914;color:#1F2937}
 @keyframes xkShine{0%{background-position:-200% 0}100%{background-position:200% 0}}
 @keyframes xkFall{0%{transform:translateY(-10vh) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
 @keyframes xkPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,201,20,.55)}70%{box-shadow:0 0 0 12px rgba(255,201,20,0)}}
-.xk-in{animation:xkFade .45s cubic-bezier(.2,.8,.2,1) both}
+.xk-in{animation:xkFade .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes xkLogo{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+header .xk-in{animation:xkFade .5s ease both}
 .btn-y{background-image:linear-gradient(110deg,#FFC914 35%,#FFE58A 50%,#FFC914 65%);background-size:250% 100%;background-position:100% 0;transition:transform .12s ease,background-position .6s ease,box-shadow .25s ease}
 .btn-y:hover{background-position:-100% 0;box-shadow:0 6px 16px rgba(255,201,20,.35)}
 .btn-y:active{transform:scale(.96)}
@@ -265,6 +267,17 @@ body.dark .btn-y,body.dark .btn-y:hover{background:#FFC914;color:#1F2937}
 .chip:active{transform:scale(.94)}
 .xk-pulse{animation:xkPulse 1s ease 2}
 .xk-confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:999;pointer-events:none;border-radius:2px;animation:xkFall linear forwards}
+
+/* Logo and install bar */
+@keyframes xkBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.08)}}
+@keyframes xkSlide{0%,100%{letter-spacing:0}50%{letter-spacing:1.5px}}
+@keyframes xkGlow{0%,100%{text-shadow:0 0 0 rgba(255,201,20,0)}50%{text-shadow:0 0 14px rgba(255,201,20,.7)}}
+.logo b{display:inline-block;animation:xkBounce 2.4s ease-in-out infinite}
+.logo span{display:inline-block;animation:xkSlide 3.2s ease-in-out infinite}
+.logo{animation:xkGlow 3s ease-in-out infinite}
+.hero .btn-y{animation:xkShine 2.8s linear infinite}
+.xk-installbar{background:linear-gradient(90deg,#FFC914,#FFE58A,#FFC914);background-size:200% 100%;animation:xkShine 4s linear infinite;color:#1F2A44;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px;font-weight:700;font-size:14px;cursor:pointer;position:sticky;top:0;z-index:60}
+.xk-installbar button{background:#1F2A44;color:#FFC914;border:0;border-radius:8px;padding:7px 14px;font-weight:800;font-size:14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -3028,9 +3041,14 @@ const renderBase26 = render;
 render = function(){
   renderBase26();
   const app = document.getElementById("app");
-  if (app && S.view !== lastView26){
-    lastView26 = S.view;
-    [...app.children].slice(0, 12).forEach((el, i) => { el.classList.add("xk-in"); el.style.animationDelay = (i * 40) + "ms"; });
+  if (app){
+    const play = (el, delay) => { el.classList.remove("xk-in"); void el.offsetWidth; el.classList.add("xk-in"); el.style.animationDelay = delay + "ms"; };
+    const hdr = document.querySelector("header");
+    if (hdr) play(hdr, 0);
+    [...app.children].slice(0, 14).forEach((el, i) => play(el, i * 70));
+    document.querySelectorAll(".grid > .card, .hscroll > *").forEach((el, i) => play(el, Math.min(i, 14) * 55));
+    const greet = [...app.querySelectorAll("div")].find(d => /Good (morning|afternoon|evening|night)/.test(d.textContent) && d.children.length < 4);
+    if (greet) play(greet, 120);
   }
   if (S.view === "thanks" && !S.confettiDone26){
     S.confettiDone26 = true;
@@ -3054,6 +3072,18 @@ addCart = function(id, n = 1){
   const btn = document.querySelector(".xk-pulse-target");
   document.querySelectorAll(".tbtn").forEach(b => { if (/Cart/.test(b.textContent)) { b.classList.remove("xk-pulse"); void b.offsetWidth; b.classList.add("xk-pulse"); } });
 };
+
+
+/* ===================== Round 27: install bar at the very top, animations ===================== */
+const isInstalled27 = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+const installBar27 = () => {
+  if (isInstalled27()) return "";
+  const btn = deferredInstall25 ? `<button onclick="installApp25()">Install app</button>`
+    : `<button onclick="toast('Chrome menu (⋮) → Add to Home screen')">How to install</button>`;
+  return `<div class="xk-installbar"><span>📲 Get the Xkart app on your phone</span>${btn}</div>`;
+};
+const headerBase27 = header;
+header = function(){ return installBar27() + headerBase27(); };
 
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";
