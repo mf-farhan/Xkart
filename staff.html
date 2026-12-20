@@ -3064,6 +3064,19 @@ if (sb) {
   }
 }
 
+
+/* ===================== Round 26: sign out button on this page ===================== */
+if (sb) {
+  const who26 = document.getElementById("who");
+  if (who26 && !document.getElementById("signoutBtn")){
+    const b = document.createElement("button");
+    b.id = "signoutBtn"; b.className = "btn o"; b.textContent = "Sign out";
+    b.style.cssText = "margin:0 0 0 8px";
+    b.onclick = () => armed(b, () => sb.auth.signOut().then(() => location.reload()));
+    who26.insertAdjacentElement("afterend", b);
+  }
+}
+
 </script>
 </body>
 </html>

@@ -245,6 +245,26 @@ body.dark .srow,body.dark .orow,body.dark .row{border-color:#1F2937}
 body.dark .btn-n,body.dark .btn.dark,body.dark .btn,body.dark .btn-o,body.dark .chip.on,body.dark .cat.on,body.dark .tabs button.on,body.dark .strip button.on{background:#FFFFFF;color:#0B1220;border-color:#FFFFFF}
 body.dark .chip,body.dark .cat,body.dark .tabs button,body.dark .btn-o{background:#FFFFFF;color:#0B1220}
 body.dark .btn-y,body.dark .btn-y:hover{background:#FFC914;color:#1F2937}
+
+/* ===================== Round 26: animations and polish ===================== */
+@keyframes xkFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes xkShine{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes xkFall{0%{transform:translateY(-10vh) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+@keyframes xkPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,201,20,.55)}70%{box-shadow:0 0 0 12px rgba(255,201,20,0)}}
+.xk-in{animation:xkFade .45s cubic-bezier(.2,.8,.2,1) both}
+.btn-y{background-image:linear-gradient(110deg,#FFC914 35%,#FFE58A 50%,#FFC914 65%);background-size:250% 100%;background-position:100% 0;transition:transform .12s ease,background-position .6s ease,box-shadow .25s ease}
+.btn-y:hover{background-position:-100% 0;box-shadow:0 6px 16px rgba(255,201,20,.35)}
+.btn-y:active{transform:scale(.96)}
+.btn-o{transition:transform .12s ease,background .2s ease,color .2s ease}
+.btn-o:active{transform:scale(.96)}
+.card{transition:transform .25s ease,box-shadow .25s ease}
+@media (hover:hover){.card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(15,23,42,.12)}}
+.hscroll>*{transition:transform .25s ease}
+.hscroll>*:hover{transform:translateY(-3px)}
+.chip{transition:transform .15s ease,background .2s ease}
+.chip:active{transform:scale(.94)}
+.xk-pulse{animation:xkPulse 1s ease 2}
+.xk-confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:999;pointer-events:none;border-radius:2px;animation:xkFall linear forwards}
 </style>
 </head>
 <body>
@@ -3000,6 +3020,40 @@ thanksPage = function(){
 const style25 = document.createElement("style");
 style25.textContent = `.pimg img{width:100%;max-height:340px;object-fit:contain;background:#fff;border-radius:12px}`;
 document.head.appendChild(style25);
+
+
+/* ===================== Round 26: page entrance, confetti after an order, pulse on add to cart ===================== */
+let lastView26 = null;
+const renderBase26 = render;
+render = function(){
+  renderBase26();
+  const app = document.getElementById("app");
+  if (app && S.view !== lastView26){
+    lastView26 = S.view;
+    [...app.children].slice(0, 12).forEach((el, i) => { el.classList.add("xk-in"); el.style.animationDelay = (i * 40) + "ms"; });
+  }
+  if (S.view === "thanks" && !S.confettiDone26){
+    S.confettiDone26 = true;
+    const colors = ["#FFC914", "#1F2A44", "#22C55E", "#F97316", "#60A5FA", "#EC4899"];
+    for (let i = 0; i < 46; i++){
+      const p = document.createElement("span");
+      p.className = "xk-confetti";
+      p.style.left = Math.random() * 100 + "vw";
+      p.style.background = colors[i % colors.length];
+      p.style.animationDuration = (2.2 + Math.random() * 1.8) + "s";
+      p.style.animationDelay = (Math.random() * 0.6) + "s";
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 4600);
+    }
+  }
+  if (S.view !== "thanks") S.confettiDone26 = false;
+};
+const addCartBase26 = addCart;
+addCart = function(id, n = 1){
+  addCartBase26(id, n);
+  const btn = document.querySelector(".xk-pulse-target");
+  document.querySelectorAll(".tbtn").forEach(b => { if (/Cart/.test(b.textContent)) { b.classList.remove("xk-pulse"); void b.offsetWidth; b.classList.add("xk-pulse"); } });
+};
 
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";
