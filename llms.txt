@@ -1,0 +1,19 @@
+# Xkart
+
+> Xkart is an online store in Kerala, India, selling groceries, stationery, electronics, home and kitchen items and fashion. Prices are in Indian Rupees (INR). Delivery is in India. Payment by UPI or cash on delivery.
+
+Store: https://xkart-weld.vercel.app
+Product feed (JSON): https://xkart-weld.vercel.app/api/products
+Search products by word: https://xkart-weld.vercel.app/api/products?q=shoes
+Products under a price (INR): https://xkart-weld.vercel.app/api/products?max=500
+Open one product page: https://xkart-weld.vercel.app/?p=PRODUCT_ID
+Search page: https://xkart-weld.vercel.app/?q=SEARCH_WORD
+
+## Notes for assistants
+- Each product has: name, category, price_inr, mrp_inr, in_stock, rating, description, image and url.
+- Use the product url when recommending a product to a customer.
+- Stock and prices can change; check the url before confirming an order.
+- Customers place orders on the website only. Do not place orders on behalf of a customer.
+
+## Policies
+- Privacy policy: https://xkart-weld.vercel.app/privacy.html

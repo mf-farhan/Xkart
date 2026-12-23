@@ -12,6 +12,15 @@
 <meta property="og:image" content="https://xkart-weld.vercel.app/icon-512.png">
 <link rel="canonical" href="https://xkart-weld.vercel.app/">
 <!-- GOOGLE_VERIFY: paste the verification tag from Search Console here -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+ {"@type":"WebSite","@id":"https://xkart-weld.vercel.app/#site","url":"https://xkart-weld.vercel.app/","name":"Xkart","inLanguage":["en","ml","hi","kn","ar"],
+  "potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://xkart-weld.vercel.app/?q={search_term_string}"},"query-input":"required name=search_term_string"}},
+ {"@type":"Organization","name":"Xkart","url":"https://xkart-weld.vercel.app/","address":{"@type":"PostalAddress","streetAddress":"Pavanna, PO Poovathikkal","addressLocality":"Areekode","addressRegion":"Kerala","postalCode":"673639","addressCountry":"IN"},"email":"zovark62@gmail.com"}
+]}
+</script>
+<link rel="alternate" type="text/plain" title="Xkart for AI assistants" href="/llms.txt">
+<link rel="alternate" type="application/json" title="Xkart product feed" href="/api/products">
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1F2A44"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#1F2A44">
 <title>Xkart · Online shopping in Kerala</title>
@@ -3044,6 +3053,15 @@ const installBar27 = () => {
 };
 const headerBase27 = header;
 header = function(){ return installBar27() + headerBase27(); };
+
+
+/* ===================== AX: open a search from a link (?q=word) ===================== */
+const lcBase28 = loadCatalog;
+loadCatalog = async function(){
+  await lcBase28();
+  const q28 = new URLSearchParams(location.search).get("q");
+  if (q28 && !S.axDone){ S.axDone = true; go("category", {catId: "all", q: q28}); }
+};
 
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";
