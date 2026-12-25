@@ -21,15 +21,15 @@
 </script>
 <link rel="alternate" type="text/plain" title="Xkart for AI assistants" href="/llms.txt">
 <link rel="alternate" type="application/json" title="Xkart product feed" href="/api/products">
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1F2A44"><link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#1F2A44">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0B2B26"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0B2B26">
 <title>Xkart · Online shopping in Kerala</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
-:root{--navy:#1F2A44;--navy2:#2C3E63;--yellow:#FFC914;--yellow2:#F5B800;--blue:#2563EB;--green:#15803D;--red:#B91C1C;--bg:#F3F5F9;--line:#E2E8F0;--text:#0F172A;--muted:#64748B}
+:root{--navy:#1F2A44;--navy2:#2C3E63;--yellow:#F5A623;--yellow2:#F5B800;--blue:#2563EB;--green:#15803D;--red:#B91C1C;--bg:#F3F5F9;--line:#E2E8F0;--text:#0F172A;--muted:#64748B}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,"Noto Sans Malayalam","Noto Sans Kannada","Noto Sans Devanagari","Noto Sans Arabic",sans-serif;background:var(--bg);color:var(--text)}
 button,input,select,textarea{font:inherit}
@@ -250,7 +250,7 @@ body.dark .muted,body.dark .muted *{color:#94A3B8}
 body.dark .f,body.dark select,body.dark input,body.dark textarea{background:#0F172A;color:#E2E8F0;border-color:#334155}
 body.dark .catstrip,body.dark .bottomnav{background:#111827;border-color:#1F2937}
 body.dark .bottomnav button{color:#94A3B8}
-body.dark .bottomnav button.on{color:#FFC914}
+body.dark .bottomnav button.on{color:#F5A623}
 body.dark .strip button{color:#E2E8F0}
 body.dark .btn-o{background:#111827;color:#E2E8F0;border-color:#475569}
 body.dark .card .btn-y,body.dark .btn-y{color:#1F2937}
@@ -258,20 +258,49 @@ body.dark .stars{color:#FBBF24}
 body.dark .srow,body.dark .orow,body.dark .row{border-color:#1F2937}
 body.dark .btn-n,body.dark .btn.dark,body.dark .btn,body.dark .btn-o,body.dark .chip.on,body.dark .cat.on,body.dark .tabs button.on,body.dark .strip button.on{background:#FFFFFF;color:#0B1220;border-color:#FFFFFF}
 body.dark .chip,body.dark .cat,body.dark .tabs button,body.dark .btn-o{background:#FFFFFF;color:#0B1220}
-body.dark .btn-y,body.dark .btn-y:hover{background:#FFC914;color:#1F2937}
+body.dark .btn-y,body.dark .btn-y:hover{background:#F5A623;color:#1F2937}
 
 /* ===================== Round 26: animations and polish ===================== */
 @keyframes xkLogo{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 
 @keyframes xkBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.08)}}
 @keyframes xkSlide{0%,100%{letter-spacing:0}50%{letter-spacing:1.5px}}
-@keyframes xkGlow{0%,100%{text-shadow:0 0 0 rgba(255,201,20,0)}50%{text-shadow:0 0 14px rgba(255,201,20,.7)}}
+@keyframes xkGlow{0%,100%{text-shadow:0 0 0 rgba(245,166,35,0)}50%{text-shadow:0 0 14px rgba(245,166,35,.7)}}
 .logo b{display:inline-block;animation:xkBounce 2.4s ease-in-out infinite}
 .logo span{display:inline-block;animation:xkSlide 3.2s ease-in-out infinite}
 .logo{animation:xkGlow 3s ease-in-out infinite}
 /* install bar */
-.xk-installbar{background:#FFC914;color:#1F2A44;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px;font-weight:700;font-size:14px;cursor:pointer;position:sticky;top:0;z-index:60}
-.xk-installbar button{background:#1F2A44;color:#FFC914;border:0;border-radius:8px;padding:7px 14px;font-weight:800;font-size:14px;cursor:pointer}
+.xk-installbar{background:var(--brand);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px;font-weight:700;font-size:14px;cursor:pointer;position:sticky;top:0;z-index:60}
+.xk-installbar button{background:var(--ink);color:var(--brand);border:0;border-radius:8px;padding:7px 14px;font-weight:800;font-size:14px;cursor:pointer}
+
+/* ===================== Round 28: palette theme (colours set by the owner) ===================== */
+:root{--brand:#FFD35A;--accent:#FF6B5B;--mint:#3BB7A8;--ink:#14213D;--bg-a:#FBF8F4;--bg-b:#EFEBE5;--on-brand:#14213D;--glass:rgba(255,255,255,.68);--glass-line:rgba(255,255,255,.8)}
+body{background:radial-gradient(1000px 600px at 0% -10%,color-mix(in srgb,var(--brand) 16%,transparent) 0%,transparent 60%),radial-gradient(900px 560px at 105% 10%,color-mix(in srgb,var(--accent) 14%,transparent) 0%,transparent 58%),linear-gradient(180deg,var(--bg-a),var(--bg-b))!important;color:var(--ink)}
+.top{background:color-mix(in srgb,var(--ink) 86%,transparent)!important;backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.12)!important;box-shadow:0 8px 24px rgba(20,33,61,.18)}
+.card,.panel,.summary,.order,.acard,.catcard,.block>.card{background:var(--glass)!important;backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);border:1px solid var(--glass-line)!important;border-radius:22px!important;box-shadow:0 12px 32px rgba(20,33,61,.08),inset 0 1px 0 rgba(255,255,255,.8)!important}
+.btn-y{background:linear-gradient(180deg,var(--brand),color-mix(in srgb,var(--brand) 84%,#000))!important;color:var(--on-brand)!important;border:0!important;border-radius:999px!important;box-shadow:0 10px 22px color-mix(in srgb,var(--brand) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.25)!important;font-weight:800!important;letter-spacing:.2px}
+.btn-o{background:rgba(255,255,255,.75)!important;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent)!important;color:var(--ink)!important;border-radius:999px!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-weight:700}
+.f{border-radius:14px!important;background:rgba(255,255,255,.85)!important;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent)!important}
+.bottomnav{background:rgba(255,255,255,.78)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,.7)!important;box-shadow:0 -8px 24px rgba(20,33,61,.08)}
+.bottomnav button.on{color:var(--brand)!important}
+.logo b{color:var(--brand)!important}
+.logo .bags{display:inline-flex;align-items:flex-end;margin-left:8px}
+.logo .bags svg{display:block}
+.logo .bags .b2{margin-left:-5px;transform:translateY(3px) rotate(10deg)}
+.chip{background:rgba(255,255,255,.75)!important;border:1px solid color-mix(in srgb,var(--ink) 10%,transparent)!important;border-radius:999px!important}
+.chip.on{background:var(--brand)!important;color:var(--on-brand)!important;border-color:transparent!important}
+.xk-installbar{background:var(--brand)!important;color:var(--on-brand)!important}
+.xk-installbar button{background:var(--on-brand)!important;color:var(--brand)!important}
+.xk-glass-box{background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--glass-line);border-radius:22px;padding:16px 18px;margin-top:14px;box-shadow:0 12px 32px rgba(20,33,61,.08)}
+.xk-glass-box h3{margin:0 0 8px;font-size:16px}
+.xk-glass-box ul{margin:0;padding:0;list-style:none}
+.xk-glass-box li{display:flex;gap:10px;align-items:flex-start;margin:7px 0;line-height:1.45;color:var(--ink)}
+.xk-glass-box li:before{content:"";flex:0 0 auto;width:9px;height:9px;margin-top:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+body.dark{background:linear-gradient(180deg,#0B1220,#0F1A2E)!important;color:#E2E8F0}
+body.dark .card,body.dark .panel,body.dark .summary,body.dark .order,body.dark .acard,body.dark .catcard,body.dark .xk-glass-box{background:rgba(17,24,39,.72)!important;border-color:rgba(255,255,255,.08)!important;color:#E2E8F0}
+body.dark .btn-o{background:rgba(30,41,59,.8)!important;color:#E2E8F0!important;border-color:rgba(255,255,255,.12)!important}
+body.dark .f{background:rgba(15,23,42,.8)!important;color:#E2E8F0!important;border-color:rgba(255,255,255,.12)!important}
+body.dark .bottomnav{background:rgba(17,24,39,.8)!important}
 </style>
 </head>
 <body>
@@ -441,7 +470,7 @@ const I18N = {
 /* =========================================================
    DATA: sample content, database, accounts
    ========================================================= */
-const placeholder = (t, bg = "FFC914", fg = "1F2A44") => `https://placehold.co/600x600/${bg}/${fg}/png?text=${encodeURIComponent(t)}`;
+const placeholder = (t, bg = "F5A623", fg = "0B2B26") => `https://placehold.co/600x600/${bg}/${fg}/png?text=${encodeURIComponent(t)}`;
 const SEED = {
   categories: [
     {id:"grocery",name:"Grocery",icon:"🥫"},{id:"stationery",name:"Stationery",icon:"✏️"},
@@ -450,7 +479,7 @@ const SEED = {
   banners: [
     {id:"b1",title:"Everyday essentials",text:"Groceries and stationery at fair prices.",btn:"Shop groceries",cat:"grocery",bg:"#1F2A44",fg:"#FFFFFF",active:true},
     {id:"b2",title:"New in Electronics",text:"Audio and gadgets chosen for quality and value.",btn:"Explore electronics",cat:"electronics",bg:"#2563EB",fg:"#FFFFFF",active:true},
-    {id:"b3",title:"Home essentials",text:"Kitchen and home products for everyday use.",btn:"Shop home",cat:"home",bg:"#FFC914",fg:"#1F2A44",active:true}
+    {id:"b3",title:"Home essentials",text:"Kitchen and home products for everyday use.",btn:"Shop home",cat:"home",bg:"#F5A623",fg:"#1F2A44",active:true}
   ],
   products: [
     {id:"p1",name:"Basmati Rice 1kg",category:"grocery",price:120,mrp:150,stock:20,rating:4.4,deal:true,image:placeholder("Basmati Rice"),description:"Long grain basmati rice with a fine aroma. 1 kg pack."},
@@ -636,7 +665,7 @@ function header(){
   const first = S.profile?.name ? S.profile.name.split(" ")[0] : "";
   const area = S.profile?.area || t("setLoc");
   return `<header class="top"><div class="container top-in">
-    <div class="logo" onclick="go('home')"><b>X</b><span>kart</span></div>
+    <div class="logo" onclick="go('home')"><b>X</b><span>kart</span><span class="bags"><span class="b1"><svg viewBox="0 0 24 28" width="20" height="23" aria-hidden="true"><path d="M4 9h16l-1.3 16.2a1.5 1.5 0 0 1-1.5 1.3H6.8a1.5 1.5 0 0 1-1.5-1.3L4 9z" fill="#FFD35A"/><path d="M8.5 9V6.6a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="#FFD35A" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="b2"><svg viewBox="0 0 24 28" width="14" height="16" aria-hidden="true"><path d="M4 9h16l-1.3 16.2a1.5 1.5 0 0 1-1.5 1.3H6.8a1.5 1.5 0 0 1-1.5-1.3L4 9z" fill="#FF6B5B"/><path d="M8.5 9V6.6a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="#FF6B5B" stroke-width="2.2" stroke-linecap="round"/></svg></span></span></div>
     <form class="search" onsubmit="doSearch(event)">
       <input id="q" placeholder="${esc(t("search"))}" value="${esc(S.q)}">
       <button type="submit">🔍</button>
@@ -1400,7 +1429,7 @@ if (sb) {
   const baseFooter = footer;
   footer = function(){
     const g = S.pub.waGroup ? `<div class="container" style="text-align:center;padding:12px 0">
-      <a href="${esc(S.pub.waGroup)}" target="_blank" style="color:#FFC914;font-weight:700">Join our WhatsApp group for offers</a></div>` : "";
+      <a href="${esc(S.pub.waGroup)}" target="_blank" style="color:#F5A623;font-weight:700">Join our WhatsApp group for offers</a></div>` : "";
     return g + baseFooter();
   };
 
@@ -1677,7 +1706,7 @@ function invoiceHtml(o, store){
     *{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;margin:0;color:#1C1C1C;background:#f4f4f1}
     .sheet{position:relative;max-width:820px;margin:24px auto;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.08)}
     .band{background:#1F2A44;color:#fff;padding:24px 32px;display:flex;justify-content:space-between;align-items:center}
-    .logo{font-size:30px;font-weight:900;color:#FFC914;line-height:1} .logo span{font-size:20px;font-weight:800}
+    .logo{font-size:30px;font-weight:900;color:#F5A623;line-height:1} .logo span{font-size:20px;font-weight:800}
     .title{font-size:22px;font-weight:800;letter-spacing:3px}
     .pad{padding:26px 32px}
     .meta{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
@@ -1689,7 +1718,7 @@ function invoiceHtml(o, store){
     .c{text-align:center} .r{text-align:right}
     .totals{margin-left:auto;width:300px;margin-top:16px;font-size:14px}
     .totals div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #E2E8F0}
-    .grand{font-size:18px;font-weight:800;color:#1F2A44;border-bottom:3px solid #FFC914 !important;padding-top:10px}
+    .grand{font-size:18px;font-weight:800;color:#1F2A44;border-bottom:3px solid #F5A623 !important;padding-top:10px}
     .foot{margin-top:28px;padding-top:14px;border-top:1px solid #E2E8F0;font-size:12px;color:#64748B;text-align:center;line-height:1.7}
     .stamp{position:absolute;top:150px;left:50%;transform:translateX(-50%) rotate(-18deg);font-size:64px;font-weight:900;
       color:rgba(185,28,28,.4);border:6px solid rgba(185,28,28,.4);padding:6px 26px;border-radius:10px;letter-spacing:4px}
@@ -2148,7 +2177,7 @@ S.ads = S.ads || [];
 const baseHeader7 = header;
 header = function(){
   const back = sessionStorage.getItem("xk_from_admin")
-    ? `<div style="background:#FFC914;text-align:center;padding:6px"><a href="admin.html" onclick="sessionStorage.removeItem('xk_from_admin')" style="font-weight:700;color:#1F2A44">← Back to admin page</a></div>` : "";
+    ? `<div style="background:#F5A623;text-align:center;padding:6px"><a href="admin.html" onclick="sessionStorage.removeItem('xk_from_admin')" style="font-weight:700;color:#1F2A44">← Back to admin page</a></div>` : "";
   return back + baseHeader7();
 };
 const cbBase7 = checkoutBox;
@@ -2174,7 +2203,7 @@ const lcBase7 = loadCatalog;
 loadCatalog = async function(){
   try {
     const c = JSON.parse(localStorage.getItem("xk_catalog") || "null");
-    if (c && !S.products.length){
+    if (false && c && !S.products.length){
       Object.assign(S, c);
       const prices = S.products.map(p => p.price);
       S.maxAll = prices.length ? Math.ceil(Math.max(...prices)) : 0;
@@ -2183,6 +2212,9 @@ loadCatalog = async function(){
     }
   } catch (e) {}
   await lcBase7();
+  if (!S.products.length){
+    try { const c2 = JSON.parse(localStorage.getItem("xk_catalog") || "null"); if (c2) Object.assign(S, c2); } catch (e) {}
+  }
   try {
     S.ads = (await DB.list("ads")).filter(a => a.active !== false);
   } catch (e) { S.ads = S.ads || []; }
@@ -2318,7 +2350,7 @@ function askConfirm(message, onOk){
   box.innerHTML = `<div style="background:#fff;color:#0F172A;border-radius:12px;padding:20px;max-width:340px;width:100%;font-family:system-ui,sans-serif">
     <p style="margin-bottom:18px;font-size:16px;line-height:1.5">${esc(message)}</p>
     <div style="display:flex;gap:8px">
-      <button id="cfOk" style="flex:1;padding:11px;border:1px solid #FFC914;border-radius:6px;background:#FFC914;color:#1F2A44;font-weight:700;font-size:15px">OK</button>
+      <button id="cfOk" style="flex:1;padding:11px;border:1px solid #F5A623;border-radius:6px;background:#F5A623;color:#1F2A44;font-weight:700;font-size:15px">OK</button>
       <button id="cfNo" style="flex:1;padding:11px;border:1px solid #CBD5E1;border-radius:6px;background:#fff;color:#1F2A44;font-weight:700;font-size:15px">Cancel</button>
     </div></div>`;
   document.body.appendChild(box);
@@ -2386,7 +2418,7 @@ cartPage = function(){
   const left = th - sub;
   const bar = left > 0
     ? `<div class="srow" style="flex-direction:column;align-items:stretch;gap:6px"><span>Add ${money(left)} more for free delivery</span>
-        <div style="height:8px;background:#E2E8F0;border-radius:6px;overflow:hidden"><div style="height:100%;width:${Math.min(100, sub / th * 100)}%;background:#FFC914"></div></div></div>`
+        <div style="height:8px;background:#E2E8F0;border-radius:6px;overflow:hidden"><div style="height:100%;width:${Math.min(100, sub / th * 100)}%;background:#F5A623"></div></div></div>`
     : `<div class="srow"><span style="color:var(--green);font-weight:700">Free delivery unlocked</span></div>`;
   return h.replace('<div class="srow"><span>Delivery</span>', bar + '<div class="srow"><span>Delivery</span>');
 };
@@ -2544,8 +2576,8 @@ home = function(){
   const name = S.profile && S.profile.name ? ", " + S.profile.name.split(" ")[0] : "";
   const lines = [];
   const hasTop = g.show !== false || g.welcome;
-  if (hasTop) lines.push(`<div style="margin:16px 0 20px;background:linear-gradient(90deg,#1F2A44,#2C3E63);color:#fff;border-radius:12px;padding:16px 20px;border-left:6px solid #FFC914">
-    ${g.show !== false ? `<div style="font-size:20px;font-weight:800;letter-spacing:.3px">${part}${esc(name)} <span style="color:#FFC914">👋</span></div>` : ""}
+  if (hasTop) lines.push(`<div style="margin:16px 0 20px;background:linear-gradient(90deg,#1F2A44,#2C3E63);color:#fff;border-radius:12px;padding:16px 20px;border-left:6px solid #F5A623">
+    ${g.show !== false ? `<div style="font-size:20px;font-weight:800;letter-spacing:.3px">${part}${esc(name)} <span style="color:#F5A623">👋</span></div>` : ""}
     ${g.welcome ? `<div style="margin-top:4px;font-size:15px;opacity:.92">${esc(g.text || "Welcome")}</div>` : ""}
   </div>`);
   const body = homeBase13().replace(/<div style="font-size:18px;font-weight:700;color:#1F2A44;margin:14px 0 0">[\s\S]*?👋<\/div>/, "");
@@ -2698,7 +2730,7 @@ thanksPage = function(){
   const o = (S.orders || []).find(x => x.id === S.lastOrderId);
   const first = S.profile && S.profile.name ? ", " + esc(S.profile.name.split(" ")[0]) : "";
   return `<div class="card" style="text-align:center;padding:30px 18px;margin-top:18px">
-    <div style="width:64px;height:64px;border-radius:50%;background:#FFC914;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900">✓</div>
+    <div style="width:64px;height:64px;border-radius:50%;background:#F5A623;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900">✓</div>
     <h2>Thank you${first}!</h2>
     <p class="muted" style="margin:8px 0">Your order <b>${esc(S.lastOrderId || "")}</b> is placed. We will confirm it by email.</p>
     ${o ? `<p>Total: <b>${money(o.total)}</b></p>` : ""}
@@ -2726,12 +2758,12 @@ trackOrder = async function(){
   out.innerHTML = data.status === "Cancelled"
     ? `<p class="err">This order was cancelled.</p>`
     : `<div style="display:flex;justify-content:space-between;gap:4px">${steps.map((s, i) =>
-        `<div style="flex:1;text-align:center;font-size:12px"><div style="width:26px;height:26px;margin:0 auto;border-radius:50%;background:${i <= at ? "#FFC914" : "#E2E8F0"};line-height:26px;font-weight:700">${i + 1}</div>${s}</div>`).join("")}</div>
+        `<div style="flex:1;text-align:center;font-size:12px"><div style="width:26px;height:26px;margin:0 auto;border-radius:50%;background:${i <= at ? "#F5A623" : "#E2E8F0"};line-height:26px;font-weight:700">${i + 1}</div>${s}</div>`).join("")}</div>
        <p class="muted" style="margin-top:12px">Order <b>${esc(data.id)}</b> · ${data.items} item(s) · ${money(data.total)}</p>`;
 };
 const footerBase16 = footer;
 footer = function(){
-  return footerBase16().replace('<div class="copy">', '<p style="text-align:center;margin:0 0 10px"><a style="cursor:pointer;color:#FFC914" onclick="go(\'track\')">Track your order</a></p><div class="copy">');
+  return footerBase16().replace('<div class="copy">', '<p style="text-align:center;margin:0 0 10px"><a style="cursor:pointer;color:#F5A623" onclick="go(\'track\')">Track your order</a></p><div class="copy">');
 };
 
 /* Checkout: gift option */
@@ -2987,8 +3019,7 @@ const installApp25 = async () => {
 };
 const footerBase25 = footer;
 footer = function(){
-  const btn = deferredInstall25 ? `<p style="text-align:center;margin:0 0 10px"><button class="btn-y" onclick="installApp25()">Install Xkart app</button></p>` : "";
-  return btn + footerBase25();
+  return footerBase25();
 };
 
 /* Track link: ?track=ORDERID opens the tracking page with the number filled in */
@@ -3062,6 +3093,98 @@ loadCatalog = async function(){
   const q28 = new URLSearchParams(location.search).get("q");
   if (q28 && !S.axDone){ S.axDone = true; go("category", {catId: "all", q: q28}); }
 };
+
+
+/* ===================== Round 28: brand colour, product highlights ===================== */
+const THEME_DEFAULT29 = {brand:"#0E7C66", ink:"#14213D", accent:"#FF6B5B", sale:"#E11D48", bg:"#FBF8F4"};
+const PALETTES28 = {
+  emerald: {brand:"#0E7C66", accent:"#FF6B5B", ink:"#14213D", bgA:"#FBF8F4", bgB:"#EFEBE5", on:"#FFFFFF"},
+  indigo:  {brand:"#3B4BC8", accent:"#2DD4BF", ink:"#111827", bgA:"#F6F7FC", bgB:"#E9ECF6", on:"#FFFFFF"},
+  plum:    {brand:"#6B2D5C", accent:"#F9A08B", ink:"#2A1B2E", bgA:"#FBF6F4", bgB:"#F1E9E6", on:"#FFFFFF"}
+};
+const applyBrand28 = () => {
+  const pub = S.pub || {};
+  const pal = PALETTES28[pub.palette] || PALETTES28.emerald;
+  const root = document.documentElement.style;
+  const custom = /^#[0-9a-fA-F]{6}$/.test(pub.brandColor || "") ? pub.brandColor : null;
+  const th = pub.theme || null;   // five colours set in admin "Store colours"
+  if (th && th.brand){
+    root.setProperty("--brand", th.brand);
+    root.setProperty("--ink", th.ink || pal.ink);
+    root.setProperty("--accent", th.accent || pal.accent);
+    root.setProperty("--sale", th.sale || "#E11D48");
+    root.setProperty("--bg-a", th.bg || pal.bgA);
+    root.setProperty("--bg-b", th.bg || pal.bgB);
+  } else {
+    root.setProperty("--brand", custom || pal.brand);
+    root.setProperty("--accent", pal.accent);
+    root.setProperty("--ink", pal.ink);
+    root.setProperty("--bg-a", pal.bgA);
+    root.setProperty("--bg-b", pal.bgB);
+  }
+  root.setProperty("--on-brand", pal.on);
+  // hard-coded yellow in older parts of the page follows the brand colour
+  document.querySelectorAll('#app [style*="FFC914"], #app [style*="255,201,20"]').forEach(el => {
+    el.setAttribute("style", el.getAttribute("style").replace(/#FFC914|rgb\(255,\s*201,\s*20\)/gi, "var(--brand)"));
+  });
+};
+const renderBase28 = render;
+render = function(){ renderBase28(); applyBrand28(); };
+
+const productBase28 = productPage;
+productPage = function(){
+  let h = productBase28();
+  const p = findP(S.pid);
+  if (!p || !Array.isArray(p.highlights) || !p.highlights.length) return h;
+  const desc = '<p class="desc">' + esc(p.description || t("noDesc")) + '</p>';
+  const box = `<div class="xk-glass-box"><h3>Highlights</h3><ul>${p.highlights.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  return h.replace(desc, desc + box);
+};
+
+
+/* ===================== Assistant: floating chat about the store ===================== */
+(function(){
+  const box = document.createElement("div");
+  box.id = "xkAI";
+  box.innerHTML = `
+  <button id="xkAIbtn" aria-label="Ask about Xkart" style="position:fixed;left:14px;bottom:86px;z-index:70;width:56px;height:56px;border-radius:50%;border:0;background:linear-gradient(180deg,var(--brand),color-mix(in srgb,var(--brand) 80%,#000));box-shadow:0 10px 24px rgba(15,27,51,.25);font-size:22px;cursor:pointer">💬</button>
+  <div id="xkAIpanel" style="display:none;position:fixed;left:10px;right:10px;bottom:150px;max-height:62vh;z-index:71;background:rgba(255,255,255,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.8);border-radius:22px;box-shadow:0 20px 50px rgba(15,27,51,.25);display:none;flex-direction:column;overflow:hidden;max-width:520px;margin:0 auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:rgba(15,27,51,.92);color:#fff">
+      <b>Xkart assistant</b><button id="xkAIclose" style="background:none;border:0;color:#fff;font-size:20px;cursor:pointer">✕</button></div>
+    <div id="xkAIlog" style="flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:180px">
+      <div class="xkAImsg" style="align-self:flex-start;background:#fff;border-radius:14px;padding:9px 12px;max-width:85%">Hi! Ask me about products, prices, delivery, payment or the store. (നിങ്ങൾക്ക് മലയാളത്തിലും ചോദിക്കാം.)</div>
+    </div>
+    <form id="xkAIform" style="display:flex;gap:8px;padding:10px;border-top:1px solid rgba(15,27,51,.08)">
+      <input id="xkAIin" maxlength="500" placeholder="Ask: shoes under ₹500 ?" style="flex:1;border:1px solid rgba(15,27,51,.12);border-radius:999px;padding:10px 14px;font-size:15px;outline:none">
+      <button type="submit" class="btn-y" style="padding:10px 16px">Send</button>
+    </form>
+  </div>`;
+  document.body.appendChild(box);
+  const panel = document.getElementById("xkAIpanel"), log = document.getElementById("xkAIlog");
+  const hist = [];
+  const add = (role, text) => {
+    const d = document.createElement("div");
+    d.className = "xkAImsg";
+    d.style.cssText = `max-width:85%;border-radius:14px;padding:9px 12px;white-space:pre-wrap;${role === "user" ? "align-self:flex-end;background:var(--brand);color:#0F1B33" : "align-self:flex-start;background:#fff"}`;
+    d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+  };
+  document.getElementById("xkAIbtn").onclick = () => { panel.style.display = panel.style.display === "flex" ? "none" : "flex"; if (panel.style.display === "flex") document.getElementById("xkAIin").focus(); };
+  document.getElementById("xkAIclose").onclick = () => { panel.style.display = "none"; };
+  document.getElementById("xkAIform").onsubmit = async e => {
+    e.preventDefault();
+    const inp = document.getElementById("xkAIin");
+    const msg = inp.value.trim(); if (!msg) return;
+    inp.value = ""; add("user", msg);
+    const wait = add("bot", "…");
+    try {
+      const r = await fetch("/api/assistant", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({message: msg, history: hist.slice(-6)})});
+      const j = await r.json();
+      const answer = r.ok ? j.answer : (j.error || "Sorry, please try again.");
+      wait.textContent = answer;
+      if (r.ok){ hist.push({role: "user", text: msg}, {role: "assistant", text: answer}); }
+    } catch (err) { wait.textContent = "Connection problem. Please try again."; }
+  };
+})();
 
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";

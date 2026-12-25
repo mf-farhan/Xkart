@@ -10,7 +10,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
-:root{--navy:#1F2A44;--navy2:#2C3E63;--yellow:#FFC914;--yellow2:#F5B800;--blue:#2563EB;--green:#15803D;--red:#B91C1C;--bg:#F3F5F9;--line:#E2E8F0;--text:#0F172A;--muted:#64748B}
+:root{--navy:#1F2A44;--navy2:#2C3E63;--yellow:#F5A623;--yellow2:#F5B800;--blue:#2563EB;--green:#15803D;--red:#B91C1C;--bg:#F3F5F9;--line:#E2E8F0;--text:#0F172A;--muted:#64748B}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
 button,input,select,textarea{font:inherit}
@@ -93,9 +93,9 @@ body.dark .msg.ok{background:#052E16;color:#86EFAC}
 body.dark .msg.bad{background:#450A0A;color:#FCA5A5}
 body.dark .btn,body.dark .btn.o,body.dark .btn.d,body.dark .tabs button.on{background:#FFFFFF;color:#0B1220;border-color:#FFFFFF}
 body.dark .btn.d{color:#B91C1C}
-body.dark .btn.y{background:#FFC914;color:#1F2937;border-color:#F5B800}
+body.dark .btn.y{background:#F5A623;color:#1F2937;border-color:#F5B800}
 body.dark .btn.o{background:#FFFFFF;color:#0B1220}
-body.dark .tabs button.on{border-bottom-color:#FFC914}
+body.dark .tabs button.on{border-bottom-color:#F5A623}
 </style>
 </head>
 <body>
@@ -114,7 +114,7 @@ body.dark .tabs button.on{border-bottom-color:#FFC914}
 <div id="app" style="display:none">
   <div class="top">
     <div class="logo"><b>X</b><span>kart admin</span></div>
-    <span id="who" style="font-size:12px;color:#CBD5E1;margin-right:12px"></span><button class="btn o" onclick="toggleDarkAdmin()" aria-label="Dark mode" style="margin:0">🌙</button> <a href="staff.html" style="color:#FFC914;margin-right:12px">Staff page</a> <a href="index.html" onclick="sessionStorage.setItem('xk_from_admin','1')" style="color:#FFC914;font-weight:700;font-size:14px">Go to user page</a>
+    <span id="who" style="font-size:12px;color:#CBD5E1;margin-right:12px"></span><button class="btn o" onclick="toggleDarkAdmin()" aria-label="Dark mode" style="margin:0">🌙</button> <a href="staff.html" style="color:#F5A623;margin-right:12px">Staff page</a> <a href="index.html" onclick="sessionStorage.setItem('xk_from_admin','1')" style="color:#F5A623;font-weight:700;font-size:14px">Go to user page</a>
   </div>
   <nav class="tabs" id="tabs"></nav>
   <main class="wrap">
@@ -144,7 +144,7 @@ const XK = {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => XK.CURRENCY + Number(n || 0).toLocaleString("en-IN", {maximumFractionDigits: 2});
-const ph = (t, bg = "FFC914", fg = "1F2A44") => `https://placehold.co/600x600/${bg}/${fg}/png?text=${encodeURIComponent(t)}`;
+const ph = (t, bg = "F5A623", fg = "0B2B26") => `https://placehold.co/600x600/${bg}/${fg}/png?text=${encodeURIComponent(t)}`;
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 function flash(text, ok){
@@ -168,7 +168,7 @@ const SEED = {
   banners: [
     {id: "b1", title: "Everyday essentials", text: "Groceries and stationery at fair prices.", btn: "Shop groceries", cat: "grocery", bg: "#1F2A44", fg: "#FFFFFF", active: true},
     {id: "b2", title: "New in Electronics", text: "Audio and gadgets chosen for quality and value.", btn: "Explore electronics", cat: "electronics", bg: "#2563EB", fg: "#FFFFFF", active: true},
-    {id: "b3", title: "Home essentials", text: "Kitchen and home products for everyday use.", btn: "Shop home", cat: "home", bg: "#FFC914", fg: "#1F2A44", active: true}
+    {id: "b3", title: "Home essentials", text: "Kitchen and home products for everyday use.", btn: "Shop home", cat: "home", bg: "#F5A623", fg: "#1F2A44", active: true}
   ],
   products: [
     {id: "p1", name: "Basmati Rice 1kg", category: "grocery", price: 120, mrp: 150, stock: 20, rating: 4.4, deal: true, image: ph("Basmati Rice"), description: "Long grain basmati rice with a fine aroma. 1 kg pack."},
@@ -938,7 +938,7 @@ function invoiceHtml(o, store){
     *{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;margin:0;color:#1C1C1C;background:#f4f4f1}
     .sheet{position:relative;max-width:820px;margin:24px auto;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.08)}
     .band{background:#1F2A44;color:#fff;padding:24px 32px;display:flex;justify-content:space-between;align-items:center}
-    .logo{font-size:30px;font-weight:900;color:#FFC914;line-height:1} .logo span{font-size:20px;font-weight:800}
+    .logo{font-size:30px;font-weight:900;color:#F5A623;line-height:1} .logo span{font-size:20px;font-weight:800}
     .title{font-size:22px;font-weight:800;letter-spacing:3px}
     .pad{padding:26px 32px}
     .meta{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
@@ -950,7 +950,7 @@ function invoiceHtml(o, store){
     .c{text-align:center} .r{text-align:right}
     .totals{margin-left:auto;width:300px;margin-top:16px;font-size:14px}
     .totals div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #E2E8F0}
-    .grand{font-size:18px;font-weight:800;color:#1F2A44;border-bottom:3px solid #FFC914 !important;padding-top:10px}
+    .grand{font-size:18px;font-weight:800;color:#1F2A44;border-bottom:3px solid #F5A623 !important;padding-top:10px}
     .foot{margin-top:28px;padding-top:14px;border-top:1px solid #E2E8F0;font-size:12px;color:#64748B;text-align:center;line-height:1.7}
     .stamp{position:absolute;top:150px;left:50%;transform:translateX(-50%) rotate(-18deg);font-size:64px;font-weight:900;
       color:rgba(185,28,28,.4);border:6px solid rgba(185,28,28,.4);padding:6px 26px;border-radius:10px;letter-spacing:4px}
@@ -1452,7 +1452,7 @@ if (sb) {
     return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(90deg,#1F2A44,#2C3E63);color:#fff;border:none">
         <div><div style="font-weight:800;font-size:18px">Dashboard</div><div style="font-size:12px;opacity:.85">Last updated: ${when}</div></div>
         <button onclick="refreshDash()" ${D.loading ? "disabled" : ""}
-          style="background:#FFC914;color:#1F2A44;border:0;border-radius:24px;padding:10px 18px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)">
+          style="background:#F5A623;color:#1F2A44;border:0;border-radius:24px;padding:10px 18px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)">
           ${D.loading ? "Refreshing…" : "⟳ Refresh"}</button>
       </div>` + baseDashR();
   };
@@ -1485,7 +1485,7 @@ function askConfirm(message, onOk){
   box.innerHTML = `<div style="background:#fff;color:#0F172A;border-radius:12px;padding:20px;max-width:340px;width:100%;font-family:system-ui,sans-serif">
     <p style="margin-bottom:18px;font-size:16px;line-height:1.5">${esc(message)}</p>
     <div style="display:flex;gap:8px">
-      <button id="cfOk" style="flex:1;padding:11px;border:1px solid #FFC914;border-radius:6px;background:#FFC914;color:#1F2A44;font-weight:700;font-size:15px">OK</button>
+      <button id="cfOk" style="flex:1;padding:11px;border:1px solid #F5A623;border-radius:6px;background:#F5A623;color:#1F2A44;font-weight:700;font-size:15px">OK</button>
       <button id="cfNo" style="flex:1;padding:11px;border:1px solid #CBD5E1;border-radius:6px;background:#fff;color:#1F2A44;font-weight:700;font-size:15px">Cancel</button>
     </div></div>`;
   document.body.appendChild(box);
@@ -1723,7 +1723,7 @@ if (sb) {
         <label>When tapped, open this link (optional)</label>
         <input class="f" name="link" placeholder="https://..." value="${esc(ed ? ed.link || "" : "")}">
         <div id="adProg" style="display:none;margin-top:10px">
-          <div style="height:12px;background:#E2E8F0;border-radius:6px;overflow:hidden"><div id="adFill" style="height:100%;width:0%;background:#FFC914;transition:width .2s"></div></div>
+          <div style="height:12px;background:#E2E8F0;border-radius:6px;overflow:hidden"><div id="adFill" style="height:100%;width:0%;background:#F5A623;transition:width .2s"></div></div>
           <p id="adPct" class="muted" style="margin-top:4px"></p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
@@ -2803,7 +2803,7 @@ if (sb) {
     }
     paint21();
     if (!D.loading && !STAFF && !IS_STAFF_PAGE && (D.requests || []).length){
-      $("main").insertAdjacentHTML("afterbegin", `<div class="card" style="border-left:6px solid #FFC914;margin-bottom:12px">
+      $("main").insertAdjacentHTML("afterbegin", `<div class="card" style="border-left:6px solid #F5A623;margin-bottom:12px">
         🔔 <b>${D.requests.length}</b> staff request(s) waiting. <button class="btn y" onclick="goTab('staffmgmt')">Open Staff</button></div>`);
     }
     if (!D.loading && STAFF && TAB === "products"){
@@ -3122,6 +3122,136 @@ if (sb) {
     b.onclick = () => armed(b, () => sb.auth.signOut().then(() => location.reload()));
     who26.insertAdjacentElement("afterend", b);
   }
+}
+
+
+/* ===================== Round 28: product highlights and brand colour (admin) ===================== */
+if (sb) {
+  let PENDING_HL28 = null;
+  document.addEventListener("submit", e => {
+    const f = e.target;
+    if (!f || !f.matches || !f.matches('form[onsubmit*="saveProduct"]')) return;
+    const ta = f.querySelector("textarea[name=highlights]");
+    PENDING_HL28 = ta ? ta.value.split("\n").map(x => x.trim()).filter(Boolean) : null;
+  }, true);
+  const dbSet28 = DB.set;
+  DB.set = async function(col, id, data){
+    if (col === "products" && PENDING_HL28 !== null){ data = {...data, highlights: PENDING_HL28}; PENDING_HL28 = null; }
+    return dbSet28(col, id, data);
+  };
+  const paint28 = paint;
+  paint = function(){
+    paint28();
+    if (D.loading || STAFF) return;
+    if (TAB === "products"){
+      const form = document.querySelector('#main form[onsubmit*="saveProduct"]');
+      if (form && !form.dataset.r28){
+        form.dataset.r28 = "1";
+        const p = EDIT ? D.products.find(x => x.id === EDIT) : null;
+        const box = document.createElement("div");
+        box.innerHTML = `<label>Key features (one per line, shown as a list on the product page)</label>
+          <textarea class="f" name="highlights" rows="4" placeholder="Bluetooth 5.3&#10;24 hours battery with case&#10;IPX5 water resistant">${esc(p && Array.isArray(p.highlights) ? p.highlights.join("\n") : "")}</textarea>`;
+        let ref = form.querySelector("button[type=submit]");
+        while (ref && ref.parentElement !== form) ref = ref.parentElement;
+        form.insertBefore(box, ref || null);
+      }
+    }
+    if (false && TAB === "settings"){
+      const pub = D.pub || {};
+      const col = /^#[0-9a-fA-F]{6}$/.test(pub.brandColor || "") ? pub.brandColor : "#0E7C66";
+      $("main").insertAdjacentHTML("beforeend", `<div class="card"><h3>Store colour</h3>
+        <form onsubmit="saveBrand28(event)">
+          <label>Main colour of buttons and highlights</label>
+          <input class="f" name="brand" type="color" value="${esc(col)}" style="height:50px;width:120px">
+          <button class="btn y" type="submit">Save colour</button>
+        </form></div>`);
+    }
+  };
+  saveBrand28 = async function(ev){
+    ev.preventDefault();
+    try { await DB.setConfig("public", {brandColor: ev.target.elements.brand.value}); }
+    catch (e){ return flash("Could not save: " + e.message, false); }
+    flash("Colour saved. Customers will see it on their next visit.", true);
+    await loadAll();
+  };
+}
+
+
+/* ===================== Round 29: store colours (admin Settings) ===================== */
+if (sb) {
+  const THEME_DEF = {brand:"#0E7C66", ink:"#14213D", accent:"#FF6B5B", sale:"#E11D48", bg:"#FBF8F4"};
+  const LABELS = {brand:"Main colour (buttons, highlights)", ink:"Ink (header, dark text)", accent:"Accent teal (links, selected tabs)", sale:"Sale coral (highlights, offers)", bg:"Background cream"};
+  const paint29 = paint;
+  paint = function(){
+    paint29();
+    if (D.loading || STAFF || TAB !== "settings") return;
+    const pub = D.pub || {};
+    const t = Object.assign({}, THEME_DEF, pub.theme || {});
+    $("main").insertAdjacentHTML("beforeend", `<div class="card"><h3>Store colours</h3>
+      <p class="muted" style="margin-bottom:10px">A balanced set of five colours for the whole store. Change them here, and customers see the new colours on their next visit.</p>
+      <form onsubmit="saveTheme29(event)">
+        ${Object.keys(LABELS).map(k => `<div style="display:flex;align-items:center;gap:12px;margin:8px 0">
+          <input type="color" name="${k}" value="${esc(t[k])}" style="width:56px;height:44px;border:0;background:none;padding:0">
+          <div style="flex:1"><b>${esc(LABELS[k])}</b><div class="muted" style="font-size:13px">${esc(t[k])}</div></div></div>`).join("")}
+        <div style="margin:12px 0;padding:14px;border-radius:16px;background:${esc(t.bg)};border:1px solid rgba(0,0,0,.08)">
+          <div style="display:flex;align-items:center;justify-content:space-between;background:${esc(t.ink)};color:#fff;padding:10px 14px;border-radius:12px">
+            <span style="font-weight:900;font-size:22px"><b style="color:${esc(t.brand)}">X</b>kart</span><span style="color:${esc(t.brand)};font-weight:700">Cart</span></div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <span style="background:${esc(t.brand)};color:#1B2030;padding:9px 16px;border-radius:999px;font-weight:800">Buy now</span>
+            <span style="background:${esc(t.sale)};color:#fff;padding:9px 14px;border-radius:999px;font-weight:700">25% off</span>
+            <span style="color:${esc(t.accent)};font-weight:800;padding:9px 6px">View details</span></div>
+        </div>
+        <button class="btn y" type="submit">Save colours</button>
+        <button class="btn o" type="button" onclick="resetTheme29()">Reset to Xkart colours</button>
+      </form></div>`);
+  };
+  saveTheme29 = async function(ev){
+    ev.preventDefault();
+    const f = ev.target.elements;
+    const theme = {brand: f.brand.value, ink: f.ink.value, accent: f.accent.value, sale: f.sale.value, bg: f.bg.value};
+    try { await DB.setConfig("public", {theme}); } catch (e){ return flash("Could not save: " + e.message, false); }
+    flash("Colours saved.", true);
+    await loadAll();
+  };
+  resetTheme29 = async function(){
+    try { await DB.setConfig("public", {theme: THEME_DEF}); } catch (e){ return flash("Could not reset: " + e.message, false); }
+    flash("Xkart colours restored.", true);
+    await loadAll();
+  };
+}
+
+
+/* ===================== Round 30: colour presets (no yellow) ===================== */
+if (sb) {
+  const PRESETS30 = {
+    "Emerald and coral": {brand:"#0E7C66", ink:"#14213D", accent:"#FF6B5B", sale:"#E11D48", bg:"#FBF8F4"},
+    "Indigo and mint":   {brand:"#3B4BC8", ink:"#111827", accent:"#2DD4BF", sale:"#F43F5E", bg:"#F6F7FC"},
+    "Plum and peach":    {brand:"#6B2D5C", ink:"#2A1B2E", accent:"#F9A08B", sale:"#E11D48", bg:"#FBF6F4"}
+  };
+  const paint30 = paint;
+  paint = function(){
+    paint30();
+    if (D.loading || STAFF || TAB !== "settings") return;
+    const form = document.querySelector('#main form[onsubmit*="saveTheme29"]');
+    if (!form || form.dataset.r30) return;
+    form.dataset.r30 = "1";
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px";
+    row.innerHTML = Object.keys(PRESETS30).map(name => {
+      const p = PRESETS30[name];
+      return `<button type="button" class="btn o" data-preset="${esc(name)}" style="display:flex;gap:6px;align-items:center">
+        <i style="width:14px;height:14px;border-radius:50%;background:${p.brand};display:inline-block"></i>
+        <i style="width:14px;height:14px;border-radius:50%;background:${p.accent};display:inline-block"></i>
+        ${esc(name)}</button>`;
+    }).join("");
+    row.addEventListener("click", e => {
+      const b = e.target.closest("button[data-preset]"); if (!b) return;
+      const p = PRESETS30[b.dataset.preset];
+      Object.keys(p).forEach(k => { const inp = form.querySelector(`input[name="${k}"]`); if (inp) inp.value = p[k]; });
+      flash("Preset loaded. Press Save to apply it.", true);
+    });
+    form.insertBefore(row, form.firstElementChild);
+  };
 }
 
 </script>
