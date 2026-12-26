@@ -16,7 +16,7 @@
 {"@context":"https://schema.org","@graph":[
  {"@type":"WebSite","@id":"https://xkart-weld.vercel.app/#site","url":"https://xkart-weld.vercel.app/","name":"Xkart","inLanguage":["en","ml","hi","kn","ar"],
   "potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://xkart-weld.vercel.app/?q={search_term_string}"},"query-input":"required name=search_term_string"}},
- {"@type":"Organization","name":"Xkart","url":"https://xkart-weld.vercel.app/","address":{"@type":"PostalAddress","streetAddress":"Pavanna, PO Poovathikkal","addressLocality":"Areekode","addressRegion":"Kerala","postalCode":"673639","addressCountry":"IN"},"email":"zovark62@gmail.com"}
+ {"@type":"Organization","name":"Xkart","url":"https://xkart-weld.vercel.app/","sameAs":["https://instagram.com/xkart.t"],"address":{"@type":"PostalAddress","streetAddress":"Pavanna, PO Poovathikkal","addressLocality":"Oorangadi","addressRegion":"Kerala","addressCountry":"IN"},"email":"zovark62@gmail.com"}
 ]}
 </script>
 <link rel="alternate" type="text/plain" title="Xkart for AI assistants" href="/llms.txt">
@@ -301,6 +301,24 @@ body.dark .card,body.dark .panel,body.dark .summary,body.dark .order,body.dark .
 body.dark .btn-o{background:rgba(30,41,59,.8)!important;color:#E2E8F0!important;border-color:rgba(255,255,255,.12)!important}
 body.dark .f{background:rgba(15,23,42,.8)!important;color:#E2E8F0!important;border-color:rgba(255,255,255,.12)!important}
 body.dark .bottomnav{background:rgba(17,24,39,.8)!important}
+
+/* ===================== Round 29: XCartAI assistant, welcome and no stale products ===================== */
+.xk-ai-btn{position:fixed;right:14px;bottom:88px;z-index:70;display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,var(--brand),color-mix(in srgb,var(--brand) 80%,#000));color:#0F1B33;border:0;border-radius:999px;padding:12px 18px;font-weight:800;box-shadow:0 12px 26px rgba(15,27,51,.25);cursor:pointer}
+.xk-ai-hide{position:absolute;top:-8px;right:-6px;background:#0F1B33;color:#fff;border:0;border-radius:50%;width:22px;height:22px;font-size:13px;line-height:22px;cursor:pointer}
+.xk-ai-panel{position:fixed;right:10px;left:10px;bottom:82px;max-height:70vh;z-index:80;display:flex;flex-direction:column;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(15,27,51,.12);border-radius:22px;box-shadow:0 20px 50px rgba(15,27,51,.25);overflow:hidden}
+.xk-ai-head{background:#0F1B33;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+.xk-ai-head b{color:var(--brand)}
+.xk-ai-body{flex:1;overflow:auto;padding:12px;display:grid;gap:8px;min-height:160px}
+.xk-msg{max-width:85%;padding:10px 12px;border-radius:16px;font-size:14px;line-height:1.45;white-space:pre-wrap}
+.xk-msg.me{justify-self:end;background:#0F1B33;color:#fff;border-bottom-right-radius:4px}
+.xk-msg.ai{justify-self:start;background:#F1F5FB;color:#0F1B33;border-bottom-left-radius:4px}
+.xk-msg a{color:#1D4ED8;word-break:break-all}
+.xk-ai-foot{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(15,27,51,.08)}
+.xk-ai-foot input{flex:1;border-radius:999px;border:1px solid rgba(15,27,51,.15);padding:10px 14px;font-size:14px}
+.xk-welcome{animation:xkPop .55s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes xkPop{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+.xk-typing{display:inline-block;overflow:hidden;white-space:nowrap;border-right:2px solid var(--brand);animation:xkType 1.6s steps(22,end) both}
+@keyframes xkType{from{width:0}to{width:100%}}
 </style>
 </head>
 <body>
@@ -333,7 +351,7 @@ const XK = {
   STORE: {
     name: "Xkart",
     email: OWNER_EMAIL,
-    address: "Pavanna, PO Poovathikkal, Areekode, Malappuram, Kerala, India"
+    address: "Oorangadi Panchayath, PO Poovathikkal, Malappuram, Kerala, India"
   }
 };
 
@@ -3185,6 +3203,109 @@ productPage = function(){
     } catch (err) { wait.textContent = "Connection problem. Please try again."; }
   };
 })();
+
+
+/* ===================== Round 29: English only, fresh products, live updates, XCartAI ===================== */
+// English only for customers. Products never show stale data: the old copy is not used for display.
+localStorage.setItem("xk_lang","en"); S.lang="en";
+localStorage.removeItem("xk_catalog");
+const renderBase29 = render;
+render = function(){ S.lang = "en"; renderBase29(); };
+
+// Live updates: when a product, banner or category changes in the database, the store refreshes at once
+(function liveUpdates29(){
+  if (!sb || !sb.channel) return;
+  const refresh = () => { clearTimeout(window.__xkRefresh); window.__xkRefresh = setTimeout(() => loadCatalog(), 150); };
+  try {
+    sb.channel("xk-live")
+      .on("postgres_changes", {event: "*", schema: "public", table: "products"}, refresh)
+      .on("postgres_changes", {event: "*", schema: "public", table: "banners"}, refresh)
+      .on("postgres_changes", {event: "*", schema: "public", table: "categories"}, refresh)
+      .subscribe();
+  } catch (e) {}
+})();
+
+// XCartAI: floating assistant. Customers can hide it (it stays hidden on this device).
+const aiHidden29 = () => localStorage.getItem("xk_ai_hidden") === "1";
+let aiOpen29 = false, aiMsgs29 = [];
+const aiButtonHtml29 = () => aiHidden29() ? "" : `<div style="position:fixed;right:0;bottom:0;width:0;height:0"></div>
+  <button class="xk-ai-btn" onclick="toggleAi29()" aria-label="Open XCartAI">✨ XCartAI<span class="xk-ai-hide" onclick="event.stopPropagation();hideAi29()" aria-label="Hide XCartAI">×</span></button>`;
+toggleAi29 = function(){ aiOpen29 = !aiOpen29; render(); if (aiOpen29 && !aiMsgs29.length) aiGreet29(); };
+hideAi29 = function(){ localStorage.setItem("xk_ai_hidden","1"); aiOpen29 = false; render(); };
+const aiGreet29 = () => { aiMsgs29.push({role:"ai", text:"Hi, I am XCartAI, the assistant for Xkart. Ask me about products, prices, delivery, payment, orders, or the store. I can share product links and photos."}); render(); };
+const aiPanelHtml29 = () => aiOpen29 ? `<div class="xk-ai-panel xk-welcome">
+    <div class="xk-ai-head"><div><b>Welcome to XCartAI</b><div class="xk-typing" style="font-size:13px;opacity:.85">Ask anything about Xkart</div></div>
+      <button class="xk-ai-hide" style="position:static" onclick="toggleAi29()" aria-label="Close">×</button></div>
+    <div class="xk-ai-body" id="aiBody29">${aiMsgs29.map(m => `<div class="xk-msg ${m.role === "me" ? "me" : "ai"}">${m.html ? m.html : esc(m.text)}</div>`).join("")}</div>
+    <form class="xk-ai-foot" onsubmit="sendAi29(event)"><input id="aiIn29" placeholder="Type your question" autocomplete="off"><button class="btn-y" type="submit">Send</button></form>
+    <div style="padding:0 12px 10px;font-size:12px;text-align:right"><button class="btn-o" style="padding:4px 10px;font-size:12px" onclick="hideAi29()">Hide XCartAI</button></div>
+  </div>` : "";
+const linkify29 = t => esc(t).replace(/(https?:\/\/[^\s)]+)/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+sendAi29 = async function(ev){
+  ev.preventDefault();
+  const el = document.getElementById("aiIn29"); const q = (el.value || "").trim(); if (!q) return;
+  el.value = "";
+  aiMsgs29.push({role:"me", text:q}); aiMsgs29.push({role:"ai", text:"Thinking…"}); render();
+  try {
+    const r = await fetch("/api/assistant", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({messages: aiMsgs29.filter(m => m.text !== "Thinking…").slice(-10).map(m => ({role: m.role === "me" ? "user" : "assistant", content: m.text}))})});
+    const j = await r.json();
+    aiMsgs29.pop();
+    aiMsgs29.push({role:"ai", text: j.reply || "Sorry, I could not answer right now. Please email zovark62@gmail.com.", html: j.reply ? linkify29(j.reply) : null});
+  } catch (e){
+    aiMsgs29.pop();
+    aiMsgs29.push({role:"ai", text:"Sorry, XCartAI is not reachable right now. Please try again later."});
+  }
+  render();
+  const b = document.getElementById("aiBody29"); if (b) b.scrollTop = b.scrollHeight;
+};
+const footerBase29 = footer;
+footer = function(){ return footerBase29() + aiButtonHtml29() + aiPanelHtml29(); };
+
+
+/* ===================== Round 30: one button per purpose, Back to Home, first-visit choice, Instagram ===================== */
+// Header: search and the theme button only. Account, Wishlist, Cart, Bulk order are in the bottom bar and on the pages.
+const headerBase30 = header;
+header = function(){
+  let h = headerBase30();
+  h = h.replace(/<button class="tbtn"[^>]*onclick="(?:go\('(?:account|wish|cart|bulk)'\)|toggleDark\(\))"[^>]*>[\s\S]*?<\/button>/g, "");
+  const dark = document.body.classList.contains("dark");
+  return h.replace("</header>", `<button class="tbtn" onclick="toggleDark()" aria-label="Theme" style="margin-left:8px">${dark ? "☀ Light" : "🌙 Dark"}</button></header>`);
+};
+
+// Back to Home: one button under the header on every page except Home
+const renderBase30 = render;
+render = function(){
+  renderBase30();
+  document.getElementById("homePill30") && document.getElementById("homePill30").remove();
+  const hd = document.querySelector("header.top");
+  if (hd && S.view !== "home"){
+    hd.insertAdjacentHTML("afterend", `<div id="homePill30" style="padding:10px 14px 0"><button class="btn-o" onclick="go('home')" style="padding:8px 16px">← Back to Home</button></div>`);
+  }
+  // First visit: choose location or details, or skip. Shown once per device.
+  if (!localStorage.getItem("xk_intro_done") && !document.getElementById("introCard30")){
+    document.body.insertAdjacentHTML("beforeend", `<div id="introCard30" style="position:fixed;inset:0;background:rgba(15,27,51,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:18px">
+      <div class="card" style="max-width:380px;width:100%;text-align:center;padding:24px 20px">
+        <h2 style="margin:0 0 6px">Welcome to Xkart</h2>
+        <p class="muted" style="margin:0 0 16px">Add your delivery location and details now for faster checkout.</p>
+        <div style="display:grid;gap:10px">
+          <button class="btn-y" onclick="introDone30('settings')">Add delivery location</button>
+          <button class="btn-o" onclick="introDone30('account')">Add my details</button>
+          <button class="btn-o" onclick="introDone30(null)">Skip for now</button>
+        </div></div></div>`);
+  }
+};
+introDone30 = function(view){
+  localStorage.setItem("xk_intro_done","1");
+  const c = document.getElementById("introCard30"); if (c) c.remove();
+  if (view) go(view);
+};
+
+// Footer: Instagram
+const footerBase30 = footer;
+footer = function(){
+  return footerBase30().replace('<div class="copy">', '<p style="text-align:center;margin:0 0 10px"><a href="https://instagram.com/xkart.t" target="_blank" rel="noopener" style="color:inherit;font-weight:700">Instagram: @xkart.t</a></p><div class="copy">');
+};
 
 window.addEventListener("error", e => {
   const b = $("errbox"); b.style.display = "block";
