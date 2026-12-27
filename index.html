@@ -319,6 +319,24 @@ body.dark .bottomnav{background:rgba(17,24,39,.8)!important}
 @keyframes xkPop{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
 .xk-typing{display:inline-block;overflow:hidden;white-space:nowrap;border-right:2px solid var(--brand);animation:xkType 1.6s steps(22,end) both}
 @keyframes xkType{from{width:0}to{width:100%}}
+
+/* ===================== Round 31: header row, live suggestions, buy now ===================== */
+.xk-hrow{display:flex;align-items:center;gap:10px;padding:10px 14px 12px;max-width:1100px;margin:0 auto}
+.xk-logo{display:flex;align-items:center;gap:8px;cursor:pointer;flex:0 0 auto;color:#fff;font-weight:900;font-size:22px;letter-spacing:.3px}
+.xk-logo img{width:38px;height:38px;border-radius:10px}
+.xk-logo span{color:var(--brand)}
+.xk-search{flex:1;position:relative;display:flex;align-items:center;background:#fff;border-radius:999px;box-shadow:0 8px 20px rgba(0,0,0,.12);height:44px;min-width:0}
+.xk-search input{flex:1;border:0;outline:0;background:transparent;padding:0 16px;font-size:15px;min-width:0;border-radius:999px;height:44px}
+.xk-search button{border:0;background:var(--brand);width:44px;height:44px;border-radius:999px;cursor:pointer;margin:0 0 0 auto;font-size:16px}
+.xk-theme{flex:0 0 auto;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;padding:9px 13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.xk-sugg{position:absolute;top:50px;left:0;right:0;background:#fff;border-radius:16px;box-shadow:0 18px 40px rgba(15,27,51,.22);overflow:hidden;z-index:95;max-height:60vh;overflow-y:auto;color:#0F1B33;text-align:left}
+.xk-sugg .sg{display:flex;justify-content:space-between;gap:10px;padding:11px 16px;border-bottom:1px solid #EEF2F7;cursor:pointer;font-size:14px}
+.xk-sugg .sg:last-child{border-bottom:0}
+.xk-sugg .sg:hover{background:#F6F8FC}
+.xk-sugg .sg small{color:#5B667A;white-space:nowrap}
+.xk-sugg .hd{padding:10px 16px 4px;font-size:12px;color:#5B667A;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.top{position:relative}
+body.dark .xk-sugg{background:#111827;color:#E2E8F0}
 </style>
 </head>
 <body>
@@ -3160,8 +3178,8 @@ productPage = function(){
 };
 
 
-/* ===================== Assistant: floating chat about the store ===================== */
-(function(){
+/* ===================== Assistant: floating chat about the store (retired; XCartAI replaces it) ===================== */
+(function(){ return;
   const box = document.createElement("div");
   box.id = "xkAI";
   box.innerHTML = `
@@ -3305,6 +3323,187 @@ introDone30 = function(view){
 const footerBase30 = footer;
 footer = function(){
   return footerBase30().replace('<div class="copy">', '<p style="text-align:center;margin:0 0 10px"><a href="https://instagram.com/xkart.t" target="_blank" rel="noopener" style="color:inherit;font-weight:700">Instagram: @xkart.t</a></p><div class="copy">');
+};
+
+
+/* ===================== Round 31: header, suggestions, no category tiles on home, buy now ===================== */
+const adminBack31 = () => sessionStorage.getItem("xk_from_admin") === "1" ? `<div style="background:#FFC914;text-align:center;padding:8px"><a href="admin.html" style="font-weight:700;color:#0F1B33">← Back to admin page</a></div>` : "";
+header = function(){
+  const dark = document.body.classList.contains("dark");
+  return installBar27() + adminBack31() + `<header class="top"><div class="xk-hrow">
+    <div class="xk-logo" onclick="go('home')"><img src="icon-192.png" alt="Xkart logo"><span>X</span>kart</div>
+    <form class="xk-search" onsubmit="doSearch(event)" autocomplete="off" role="search">
+      <input id="q" type="search" placeholder="Search products" aria-label="Search products">
+      <button type="submit" aria-label="Search">🔍</button>
+    </form>
+    <button class="xk-theme" onclick="toggleDark()" aria-label="Theme">${dark ? "☀ Light" : "🌙 Dark"}</button>
+  </div></header>`;
+};
+
+// Home: no "Shop by category" tiles (the category strip at the top already does this)
+const homeBase31 = home;
+home = function(){
+  let h = homeBase31().replace(/<div class="chips" style="padding:0 0 4px">[\s\S]*?<\/div>/, "");
+  const i = h.indexOf("Shop by category");
+  if (i > -1){
+    const start = h.lastIndexOf('<div class="block"', i);
+    const end = h.indexOf('<div class="block"', i + 20);
+    if (start > -1) h = h.slice(0, start) + (end > -1 ? h.slice(end) : "");
+  }
+  return h;
+};
+
+// Live suggestions under the search bar: type "6" and products with 6 in the name appear
+const suggHtml31 = q => {
+  const term = (q || "").trim().toLowerCase();
+  if (!term){
+    const r = JSON.parse(localStorage.getItem("xk_searches") || "[]");
+    if (!r.length) return "";
+    return `<div class="hd">Recent searches</div>` + r.map(x => `<div class="sg" onmousedown="recentPick31('${esc(x)}')"><span>${esc(x)}</span></div>`).join("");
+  }
+  const list = S.products.filter(p => (p.name || "").toLowerCase().includes(term)).slice(0, 8);
+  if (!list.length) return `<div class="sg"><span>No products match "${esc(term)}"</span></div>`;
+  return list.map(p => `<div class="sg" onmousedown="pick31('${esc(p.id)}')"><span>${esc(p.name)}</span><small>${money(p.price)}</small></div>`).join("");
+};
+const showSugg31 = () => {
+  const box = document.querySelector(".xk-search"); if (!box) return;
+  let d = document.getElementById("sugg31");
+  if (!d){ d = document.createElement("div"); d.id = "sugg31"; d.className = "xk-sugg"; box.parentElement.parentElement.appendChild(d); }
+  const q = document.getElementById("q") ? document.getElementById("q").value : "";
+  const html = suggHtml31(q);
+  d.innerHTML = html; d.style.display = html ? "block" : "none";
+  const r = box.getBoundingClientRect(), hd = document.querySelector("header.top").getBoundingClientRect();
+  d.style.left = (r.left - hd.left) + "px"; d.style.right = (hd.right - r.right) + "px"; d.style.top = (r.bottom - hd.top + 8) + "px";
+};
+const hideSugg31 = () => { const d = document.getElementById("sugg31"); if (d) d.style.display = "none"; };
+pick31 = function(id){ hideSugg31(); go("product", {pid: id}); };
+recentPick31 = function(q){ hideSugg31(); go("category", {catId: "all", q}); };
+document.addEventListener("input", e => { if (e.target && e.target.id === "q") showSugg31(); }, true);
+document.addEventListener("focusin", e => { if (e.target && e.target.id === "q") showSugg31(); }, true);
+document.addEventListener("focusout", e => { if (e.target && e.target.id === "q") setTimeout(hideSugg31, 180); }, true);
+
+// Buy now next to Add to cart on product cards
+buyNow30 = function(id){ addCart(id, 1); go("cart"); };
+const cardBase31 = card;
+card = function(p){
+  const h = cardBase31(p);
+  return h.replace(/(<button[^>]*onclick="addCart\('([^']+)',1\)"[^>]*>[^<]*<\/button>)/, (m, b, id) =>
+    m + `<button class="btn-o" onclick="buyNow30('${id}')" style="margin-top:8px;width:100%">Buy now</button>`);
+};
+
+
+/* ===================== Round 31b: clean home, one assistant button, dark button at top right, product buttons, share ===================== */
+// Remove leftovers from older builds: the old chat bubble, the category tiles and the always-on recent searches
+const cleanup31 = () => {
+  const old = document.getElementById("xkAI"); if (old) old.remove();
+  document.querySelectorAll("h2").forEach(h => {
+    if (/Shop by category/i.test(h.textContent)) { const b = h.closest(".block") || h.parentElement; if (b) b.remove(); }
+  });
+  document.querySelectorAll("span,div").forEach(e => {
+    if (e.children.length === 0 && /^Recent searches:?$/.test(e.textContent.trim())) { const c = e.closest(".chips"); if (c) c.remove(); }
+  });
+  // Dark / Light button goes to the top right, above the search bar
+  const hd = document.querySelector("header.top");
+  const th = document.querySelector('header.top .tbtn[aria-label="Theme"]');
+  if (hd && th && th.parentElement !== hd){ hd.style.position = "relative"; hd.appendChild(th); }
+  if (th){ th.style.cssText = "position:absolute;right:14px;top:12px;margin:0;z-index:5"; }
+};
+const renderBase31b = render;
+render = function(){ renderBase31b(); cleanup31(); };
+
+// Product page: "Add to cart" and "Buy now" side by side; share by link or by the phone's share sheet
+const shareLink31 = async (url, title) => {
+  if (navigator.share){ try { await navigator.share({title: title || "Xkart", url}); return; } catch (e) { return; } }
+  copyText(url);
+};
+const productBase31b = productPage;
+productPage = function(){
+  const p = findP(S.pid);
+  if (!S.catLoaded && !p) return `<div style="padding:40px 0;text-align:center" class="muted">Loading product…</div>`;
+  let h = productBase31b();
+  if (!p) return h;
+  h = h.replace(/<button[^>]*>\s*(Add to cart|Buy now)\s*<\/button>/g, "");
+  const row = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
+      <button class="btn-o" onclick="addCart('${esc(p.id)}',1)">Add to cart</button>
+      <button class="btn-y" onclick="buyNow30('${esc(p.id)}')">Buy now</button></div>`;
+  h = h.replace('<div class="block" style="display:grid;gap:14px">', row + '<div class="block" style="display:grid;gap:14px">');
+  h = h.replace(/<button class="btn-o" onclick="copyText\('([^']*)'\)">Copy link<\/button>/, (m, u) =>
+    `<button class="btn-o" onclick="copyText('${u}')">Copy link</button><button class="btn-o" onclick="shareLink31('${u}','${esc(p.name)}')">Share</button>`);
+  return h;
+};
+
+// The catalogue flag: set once products have arrived from the database
+const lcBase31b = loadCatalog;
+loadCatalog = async function(){ await lcBase31b(); S.catLoaded = true; render(); };
+
+// Assistant: Xkart colours only (no sky colour)
+const style31b = document.createElement("style");
+style31b.textContent = `.xk-ai-btn{background:#0F1B33!important;color:var(--brand)!important}
+.xk-ai-head{background:#0F1B33!important}
+.xk-ai-head b{color:var(--brand)!important}
+header.top .tbtn[aria-label="Theme"]{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px}`;
+document.head.appendChild(style31b);
+
+
+/* ===================== Round 32: Buy now buys only that product ===================== */
+buyNow30 = function(id){
+  if (!S.buyNowMode) S.savedCart = {...cart};
+  S.buyNowMode = true;
+  cart = {[id]: 1};
+  go("cart");
+};
+const restoreCart32 = () => {
+  cart = S.savedCart || {};
+  S.savedCart = null;
+  S.buyNowMode = false;
+  saveCart();
+};
+const goBase32 = go;
+go = function(v, o){
+  if (S.buyNowMode && v !== "cart") restoreCart32();
+  goBase32(v, o);
+};
+
+
+/* ===================== Round 32: final clean-up: one assistant, one theme button, Buy now for one product ===================== */
+// Buy now: checks out only this product. The cart is put back afterwards.
+buyNow30 = function(id){
+  const p = findP(id); if (!p) return;
+  if (p.stock === 0 && !p.preorder) return toast("This product is out of stock");
+  if (!S.savedCart) S.savedCart = {...cart};
+  Object.keys(cart).forEach(k => delete cart[k]);
+  cart[id] = 1;
+  S.buyNowMode = true;
+  go("cart");
+};
+const restoreCartR32 = () => {
+  if (!S.buyNowMode) return;
+  Object.keys(cart).forEach(k => delete cart[k]);
+  Object.assign(cart, S.savedCart || {});
+  S.savedCart = null; S.buyNowMode = false;
+  saveCart();
+};
+
+// Home: no category tiles, no recent-search chips (those appear under the search box only)
+const homeCleanR32 = () => {
+  document.querySelectorAll("h2").forEach(h => {
+    if (/shop by category/i.test(h.textContent)){ const b = h.closest(".block"); if (b) b.remove(); }
+  });
+  document.querySelectorAll(".chips").forEach(c => { if (/recent searches/i.test(c.textContent)) c.remove(); });
+};
+// Only one assistant button, and the theme button sits at the top right, above the search bar
+const topCleanR32 = () => {
+  document.querySelectorAll("#xkAI,#xkAIbtn,#xkAIpanel").forEach(e => e.remove());
+  const hd = document.querySelector("header.top");
+  const th = document.querySelector('header.top .tbtn[aria-label="Theme"]');
+  if (hd && th){ hd.style.position = "relative"; th.style.cssText = "position:absolute;right:14px;top:12px;margin:0;z-index:5"; if (th.parentElement !== hd) hd.appendChild(th); }
+};
+const renderFinalR32 = render;
+render = function(){
+  renderFinalR32();
+  if (S.view !== "cart" && S.view !== "checkout") restoreCartR32();
+  if (S.view === "home") homeCleanR32();
+  topCleanR32();
 };
 
 window.addEventListener("error", e => {
