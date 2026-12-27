@@ -701,7 +701,7 @@ function header(){
   const first = S.profile?.name ? S.profile.name.split(" ")[0] : "";
   const area = S.profile?.area || t("setLoc");
   return `<header class="top"><div class="container top-in">
-    <div class="logo" onclick="go('home')"><b>X</b><span>kart</span><span class="bags"><span class="b1"><svg viewBox="0 0 24 28" width="20" height="23" aria-hidden="true"><path d="M4 9h16l-1.3 16.2a1.5 1.5 0 0 1-1.5 1.3H6.8a1.5 1.5 0 0 1-1.5-1.3L4 9z" fill="#FFD35A"/><path d="M8.5 9V6.6a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="#FFD35A" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="b2"><svg viewBox="0 0 24 28" width="14" height="16" aria-hidden="true"><path d="M4 9h16l-1.3 16.2a1.5 1.5 0 0 1-1.5 1.3H6.8a1.5 1.5 0 0 1-1.5-1.3L4 9z" fill="#FF6B5B"/><path d="M8.5 9V6.6a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="#FF6B5B" stroke-width="2.2" stroke-linecap="round"/></svg></span></span></div>
+    <div class="logo" onclick="go('home')"><span class="xk-word">Xkart</span><span class="bags"><span class="b1"><svg viewBox="0 0 24 28" width="20" height="23" aria-hidden="true"><path d="M4 9h16l-1.3 16.2a1.5 1.5 0 0 1-1.5 1.3H6.8a1.5 1.5 0 0 1-1.5-1.3L4 9z" fill="#FFD35A"/><path d="M8.5 9V6.6a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="#FFD35A" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="b2"><svg viewBox="0 0 24 28" width="14" height="16" aria-hidden="true"><path d="M4 9h16l-1.3 16.2a1.5 1.5 0 0 1-1.5 1.3H6.8a1.5 1.5 0 0 1-1.5-1.3L4 9z" fill="#FF6B5B"/><path d="M8.5 9V6.6a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="#FF6B5B" stroke-width="2.2" stroke-linecap="round"/></svg></span></span></div>
     <form class="search" onsubmit="doSearch(event)">
       <input id="q" placeholder="${esc(t("search"))}" value="${esc(S.q)}">
       <button type="submit">🔍</button>
@@ -3388,7 +3388,7 @@ const cardBase31 = card;
 card = function(p){
   const h = cardBase31(p);
   return h.replace(/(<button[^>]*onclick="addCart\('([^']+)',1\)"[^>]*>[^<]*<\/button>)/, (m, b, id) =>
-    m + `<button class="btn-o" onclick="buyNow30('${id}')" style="margin-top:8px;width:100%">Buy now</button>`);
+    m + `<button class="btn-buy" onclick="buyNow30('${id}')" style="margin-top:8px;width:100%">Buy now</button>`);
 };
 
 
@@ -3425,7 +3425,7 @@ productPage = function(){
   h = h.replace(/<button[^>]*>\s*(Add to cart|Buy now)\s*<\/button>/g, "");
   const row = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
       <button class="btn-o" onclick="addCart('${esc(p.id)}',1)">Add to cart</button>
-      <button class="btn-y" onclick="buyNow30('${esc(p.id)}')">Buy now</button></div>`;
+      <button class="btn-buy" onclick="buyNow30('${esc(p.id)}')">Buy now</button></div>`;
   h = h.replace('<div class="block" style="display:grid;gap:14px">', row + '<div class="block" style="display:grid;gap:14px">');
   h = h.replace(/<button class="btn-o" onclick="copyText\('([^']*)'\)">Copy link<\/button>/, (m, u) =>
     `<button class="btn-o" onclick="copyText('${u}')">Copy link</button><button class="btn-o" onclick="shareLink31('${u}','${esc(p.name)}')">Share</button>`);
@@ -3504,6 +3504,91 @@ render = function(){
   if (S.view !== "cart" && S.view !== "checkout") restoreCartR32();
   if (S.view === "home") homeCleanR32();
   topCleanR32();
+};
+
+
+/* ===================== Round 33: place order that always tells the reason, location inside checkout, colours ===================== */
+const styleR33 = document.createElement("style");
+styleR33.textContent = `.btn-buy{background:#0F766E!important;color:#fff!important;border:0!important;border-radius:999px!important;font-weight:800!important;box-shadow:0 8px 18px rgba(15,118,110,.25)!important}
+.xk-word{color:var(--brand,#FFC914);font-weight:900;font-size:24px;letter-spacing:.2px}
+.logo b{display:none!important}`;
+document.head.appendChild(styleR33);
+
+// Place order: says why it cannot continue, and never fails silently
+placeOrder = async function(){
+  if (S.placing) return;
+  const items = Object.entries(cart).map(([id, q]) => ({p: findP(id), q})).filter(x => x.p);
+  if (!S.user) return toast("Please sign in to place the order");
+  if (!S.profile || !S.profile.address) return toast("Add your delivery address first");
+  if (!items.length) return toast("Your cart is empty");
+  const upi = S.payMethod === "upi";
+  if (upi && !S.proofPath) return toast("Upload the payment screenshot first");
+  S.placing = true; render();
+  const id = "XK" + Date.now().toString().slice(-8);
+  const order = {
+    id, uid: S.user.uid, status: "New", createdAt: new Date().toISOString(),
+    payment: upi ? {method: "UPI", status: "Screenshot uploaded", proof: S.proofPath} : {method: "Cash on delivery", status: "Pay on delivery"},
+    customer: {dob: S.profile.dob || "", giftNote: S.isGift ? (S.giftNote || "") : "", name: S.profile.name || "", email: S.profile.email || "", phone: S.profile.phone || "",
+               address: S.profile.address, area: S.profile.area || "", location: S.profile.location || null},
+    items: items.map(({p, q}) => ({id: p.id, name: p.name, price: p.price, qty: q})),
+    total: items.reduce((a, {p, q}) => a + p.price * q, 0)
+  };
+  try {
+    const {error} = await sb.rpc("place_order", {p_order: order});
+    if (error){ toast(error.message || "The order could not be placed"); return; }
+    cart = {}; saveCart();
+    S.payMethod = "cod"; S.proofPath = null;
+    S.orders = [order, ...(S.orders || [])];
+    S.lastOrderId = id; S.isGift = false; S.giftNote = "";
+    try { await refreshProducts(true); } catch (e) {}
+    go("thanks");
+  } catch (e){
+    toast("Network problem. Please check your connection and try again.");
+  } finally {
+    S.placing = false; render();
+  }
+};
+
+// Change location inside checkout (no trip to Settings)
+const checkoutBase33 = checkoutBox;
+checkoutBox = function(){
+  const h = checkoutBase33();
+  if (!S.user || !S.profile || !S.profile.address) return h;
+  return h.replace(/(<div class="addr">[\s\S]*?<\/div>)/, m => m + `<div style="margin:8px 0 12px"><button class="btn-o" onclick="openLocInCheckout33()" style="padding:8px 14px">Change delivery location</button></div>`);
+};
+openLocInCheckout33 = function(){
+  const p = S.profile || {};
+  if (document.getElementById("locModal33")) return;
+  document.body.insertAdjacentHTML("beforeend", `<div id="locModal33" style="position:fixed;inset:0;background:rgba(15,27,51,.45);z-index:220;display:flex;align-items:center;justify-content:center;padding:16px">
+    <div class="card" style="max-width:420px;width:100%;padding:20px">
+      <h3 style="margin:0 0 10px">Delivery location</h3>
+      <label>Address</label><textarea class="f" id="lmAddr33" rows="3">${esc(p.address || "")}</textarea>
+      <label>Area</label><input class="f" id="lmArea33" value="${esc(p.area || "")}">
+      <p class="muted" id="lmGps33" style="margin:8px 0">${p.location ? "GPS saved" : "No GPS location saved"}</p>
+      <div style="display:grid;gap:8px">
+        <button class="btn-o" onclick="useGpsInCheckout33()">Use my current location</button>
+        <button class="btn-y" onclick="saveLocInCheckout33()">Save</button>
+        <button class="btn-o" onclick="document.getElementById('locModal33').remove()">Cancel</button>
+      </div></div></div>`);
+};
+let gpsTmp33 = null;
+useGpsInCheckout33 = function(){
+  if (!navigator.geolocation) return toast("Location is not available on this device");
+  navigator.geolocation.getCurrentPosition(pos => {
+    gpsTmp33 = {lat: pos.coords.latitude, lng: pos.coords.longitude};
+    const g = document.getElementById("lmGps33"); if (g) g.textContent = "GPS location captured";
+  }, () => toast("Could not get your location. Allow location access and try again."));
+};
+saveLocInCheckout33 = async function(){
+  const address = document.getElementById("lmAddr33").value.trim();
+  const area = document.getElementById("lmArea33").value.trim();
+  if (!address) return toast("Please enter the address");
+  const data = {address, area, location: gpsTmp33 || (S.profile && S.profile.location) || null};
+  try { await AUTH.saveProfile(S.user.uid, data); } catch (e){ return toast("Could not save: " + e.message); }
+  S.profile = {...(S.profile || {}), ...data};
+  document.getElementById("locModal33").remove();
+  toast("Delivery location saved");
+  render();
 };
 
 window.addEventListener("error", e => {
