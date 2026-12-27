@@ -304,6 +304,7 @@ body.dark .bottomnav{background:rgba(17,24,39,.8)!important}
 
 /* ===================== Round 29: XCartAI assistant, welcome and no stale products ===================== */
 .xk-ai-btn{position:fixed;right:14px;bottom:88px;z-index:70;display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,var(--brand),color-mix(in srgb,var(--brand) 80%,#000));color:#0F1B33;border:0;border-radius:999px;padding:12px 18px;font-weight:800;box-shadow:0 12px 26px rgba(15,27,51,.25);cursor:pointer}
+.xk-ai-tab{position:fixed;right:0;bottom:92px;z-index:70;width:38px;height:50px;border:0;border-radius:14px 0 0 14px;background:var(--brand);color:#0F1B33;font-size:18px;box-shadow:0 10px 22px rgba(15,27,51,.22);cursor:pointer}
 .xk-ai-hide{position:absolute;top:-8px;right:-6px;background:#0F1B33;color:#fff;border:0;border-radius:50%;width:22px;height:22px;font-size:13px;line-height:22px;cursor:pointer}
 .xk-ai-panel{position:fixed;right:10px;left:10px;bottom:82px;max-height:70vh;z-index:80;display:flex;flex-direction:column;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(15,27,51,.12);border-radius:22px;box-shadow:0 20px 50px rgba(15,27,51,.25);overflow:hidden}
 .xk-ai-head{background:#0F1B33;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
@@ -337,6 +338,8 @@ body.dark .bottomnav{background:rgba(17,24,39,.8)!important}
 .xk-sugg .hd{padding:10px 16px 4px;font-size:12px;color:#5B667A;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
 .top{position:relative}
 body.dark .xk-sugg{background:#111827;color:#E2E8F0}
+header.top .logo > b{display:none !important}
+.xk-ai-tab{position:fixed}
 </style>
 </head>
 <body>
@@ -3244,19 +3247,22 @@ render = function(){ S.lang = "en"; renderBase29(); };
 })();
 
 // XCartAI: floating assistant. Customers can hide it (it stays hidden on this device).
-const aiHidden29 = () => localStorage.getItem("xk_ai_hidden") === "1";
+const aiHidden29 = () => sessionStorage.getItem("xk_ai_collapsed") === "1";
+localStorage.removeItem("xk_ai_hidden");
 let aiOpen29 = false, aiMsgs29 = [];
-const aiButtonHtml29 = () => aiHidden29() ? "" : `<div style="position:fixed;right:0;bottom:0;width:0;height:0"></div>
-  <button class="xk-ai-btn" onclick="toggleAi29()" aria-label="Open XCartAI">✨ XCartAI<span class="xk-ai-hide" onclick="event.stopPropagation();hideAi29()" aria-label="Hide XCartAI">×</span></button>`;
+const aiButtonHtml29 = () => aiHidden29()
+  ? `<button class="xk-ai-tab" onclick="unhideAi29()" aria-label="Open XCartAI">✨</button>`
+  : `<button class="xk-ai-btn" onclick="toggleAi29()" aria-label="Open XCartAI">✨ XCartAI</button>`;
 toggleAi29 = function(){ aiOpen29 = !aiOpen29; render(); if (aiOpen29 && !aiMsgs29.length) aiGreet29(); };
-hideAi29 = function(){ localStorage.setItem("xk_ai_hidden","1"); aiOpen29 = false; render(); };
+hideAi29 = function(){ sessionStorage.setItem("xk_ai_collapsed","1"); aiOpen29 = false; render(); };
+unhideAi29 = function(){ sessionStorage.removeItem("xk_ai_collapsed"); render(); };
 const aiGreet29 = () => { aiMsgs29.push({role:"ai", text:"Hi, I am XCartAI, the assistant for Xkart. Ask me about products, prices, delivery, payment, orders, or the store. I can share product links and photos."}); render(); };
 const aiPanelHtml29 = () => aiOpen29 ? `<div class="xk-ai-panel xk-welcome">
     <div class="xk-ai-head"><div><b>Welcome to XCartAI</b><div class="xk-typing" style="font-size:13px;opacity:.85">Ask anything about Xkart</div></div>
       <button class="xk-ai-hide" style="position:static" onclick="toggleAi29()" aria-label="Close">×</button></div>
     <div class="xk-ai-body" id="aiBody29">${aiMsgs29.map(m => `<div class="xk-msg ${m.role === "me" ? "me" : "ai"}">${m.html ? m.html : esc(m.text)}</div>`).join("")}</div>
     <form class="xk-ai-foot" onsubmit="sendAi29(event)"><input id="aiIn29" placeholder="Type your question" autocomplete="off"><button class="btn-y" type="submit">Send</button></form>
-    <div style="padding:0 12px 10px;font-size:12px;text-align:right"><button class="btn-o" style="padding:4px 10px;font-size:12px" onclick="hideAi29()">Hide XCartAI</button></div>
+    <div style="padding:0 12px 10px;font-size:12px;text-align:right"><button class="btn-o" style="padding:4px 10px;font-size:12px" onclick="hideAi29()">Minimise</button></div>
   </div>` : "";
 const linkify29 = t => esc(t).replace(/(https?:\/\/[^\s)]+)/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 sendAi29 = async function(ev){
@@ -3589,6 +3595,64 @@ saveLocInCheckout33 = async function(){
   document.getElementById("locModal33").remove();
   toast("Delivery location saved");
   render();
+};
+
+
+/* ===================== Round 33: location inside checkout, logo, place order feedback ===================== */
+// Location: change it right there (no trip to Settings)
+const locHtml33 = () => {
+  const p = S.profile || {};
+  return `<div id="locModal33" style="position:fixed;inset:0;background:rgba(15,27,51,.45);z-index:210;display:flex;align-items:center;justify-content:center;padding:18px">
+    <div class="card" style="max-width:420px;width:100%;padding:20px">
+      <h2 style="margin:0 0 10px">Delivery location</h2>
+      <label>Area</label><input class="f" id="locArea33" value="${esc(p.area || "")}">
+      <label>Full address</label><textarea class="f" id="locAddr33" rows="3">${esc(p.address || "")}</textarea>
+      <button class="btn-o wide" style="margin-top:8px" onclick="useGps33()">Use my current location</button>
+      <p id="locMsg33" class="muted" style="font-size:13px;margin:8px 0 0"></p>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn-o" style="flex:1" onclick="closeLoc33()">Cancel</button>
+        <button class="btn-y" style="flex:1" onclick="saveLoc33()">Save</button></div>
+    </div></div>`;
+};
+let gpsPick33 = null;
+openLocation33 = function(){ document.body.insertAdjacentHTML("beforeend", locHtml33()); };
+closeLoc33 = function(){ const m = document.getElementById("locModal33"); if (m) m.remove(); gpsPick33 = null; };
+useGps33 = function(){
+  const msg = document.getElementById("locMsg33");
+  if (!navigator.geolocation){ msg.textContent = "Location is not available on this phone."; return; }
+  msg.textContent = "Getting your location…";
+  navigator.geolocation.getCurrentPosition(
+    pos => { gpsPick33 = {lat: pos.coords.latitude, lng: pos.coords.longitude}; msg.textContent = "Location captured. Press Save."; },
+    () => { msg.textContent = "Could not get the location. You can type the address instead."; },
+    {enableHighAccuracy: true, timeout: 10000});
+};
+saveLoc33 = async function(){
+  const area = document.getElementById("locArea33").value.trim();
+  const address = document.getElementById("locAddr33").value.trim();
+  if (!address){ document.getElementById("locMsg33").textContent = "Please type your address."; return; }
+  const data = {area, address, location: gpsPick33 || (S.profile && S.profile.location) || null};
+  try { await AUTH.saveProfile(S.user.uid, data); }
+  catch (e){ document.getElementById("locMsg33").textContent = "Could not save: " + e.message; return; }
+  S.profile = {...(S.profile || {}), ...data};
+  closeLoc33(); render();
+};
+// Any "change location" button now opens this box, not Settings
+const renderLoc33 = render;
+render = function(){
+  renderLoc33();
+  document.querySelectorAll("button.loc, button").forEach(b => {
+    if (/Change|Add address|Add delivery/i.test(b.textContent) && /go\('settings'\)/.test(b.getAttribute("onclick") || "")) b.setAttribute("onclick", "openLocation33()");
+  });
+  document.querySelectorAll('button[onclick="go(\'settings\')"]').forEach(b => { if (b.classList.contains("loc") || /📍/.test(b.textContent)) b.setAttribute("onclick", "openLocation33()"); });
+};
+
+// Place order: show the reason when the store refuses an order
+const rpcBase33 = sb.rpc.bind(sb);
+sb.rpc = function(name, args){
+  return rpcBase33(name, args).then(res => {
+    if (res && res.error && name === "place_order") toast(res.error.message || "The order could not be placed. Please try again.");
+    return res;
+  });
 };
 
 window.addEventListener("error", e => {
