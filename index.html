@@ -270,15 +270,15 @@ body.dark .btn-y,body.dark .btn-y:hover{background:#F5A623;color:#1F2937}
 .logo span{display:inline-block;animation:xkSlide 3.2s ease-in-out infinite}
 .logo{animation:xkGlow 3s ease-in-out infinite}
 /* install bar */
-.xk-installbar{background:var(--brand);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px;font-weight:700;font-size:14px;cursor:pointer;position:sticky;top:0;z-index:60}
-.xk-installbar button{background:var(--ink);color:var(--brand);border:0;border-radius:8px;padding:7px 14px;font-weight:800;font-size:14px;cursor:pointer}
+.xk-installbar{background:linear-gradient(180deg,var(--yellow,#FFC914),color-mix(in srgb,var(--yellow,#FFC914) 88%,#000));color:var(--navy,#0F1B33);display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 14px;font-weight:800;font-size:14px;cursor:pointer;position:sticky;top:0;z-index:60;box-shadow:0 6px 16px rgba(15,27,51,.12)}
+.xk-installbar button{background:var(--navy,#0F1B33);color:#fff;border:0;border-radius:999px;padding:9px 18px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(15,27,51,.2)}
 
 /* ===================== Round 28: palette theme (colours set by the owner) ===================== */
 :root{--brand:#FFD35A;--accent:#FF6B5B;--mint:#3BB7A8;--ink:#14213D;--bg-a:#FBF8F4;--bg-b:#EFEBE5;--on-brand:#14213D;--glass:rgba(255,255,255,.68);--glass-line:rgba(255,255,255,.8)}
 body{background:radial-gradient(1000px 600px at 0% -10%,color-mix(in srgb,var(--brand) 16%,transparent) 0%,transparent 60%),radial-gradient(900px 560px at 105% 10%,color-mix(in srgb,var(--accent) 14%,transparent) 0%,transparent 58%),linear-gradient(180deg,var(--bg-a),var(--bg-b))!important;color:var(--ink)}
 .top{background:color-mix(in srgb,var(--ink) 86%,transparent)!important;backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.12)!important;box-shadow:0 8px 24px rgba(20,33,61,.18)}
 .card,.panel,.summary,.order,.acard,.catcard,.block>.card{background:var(--glass)!important;backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);border:1px solid var(--glass-line)!important;border-radius:22px!important;box-shadow:0 12px 32px rgba(20,33,61,.08),inset 0 1px 0 rgba(255,255,255,.8)!important}
-.btn-y{background:linear-gradient(180deg,var(--brand),color-mix(in srgb,var(--brand) 84%,#000))!important;color:var(--on-brand)!important;border:0!important;border-radius:999px!important;box-shadow:0 10px 22px color-mix(in srgb,var(--brand) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.25)!important;font-weight:800!important;letter-spacing:.2px}
+.btn-y{background:linear-gradient(180deg,var(--yellow,#F5A623),color-mix(in srgb,var(--yellow,#F5A623) 88%,#000))!important;color:var(--navy,#0F1B33)!important;border:0!important;border-radius:999px!important;box-shadow:0 10px 22px rgba(245,166,35,.32),inset 0 1px 0 rgba(255,255,255,.25)!important;font-weight:800!important;letter-spacing:.2px}
 .btn-o{background:rgba(255,255,255,.75)!important;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent)!important;color:var(--ink)!important;border-radius:999px!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-weight:700}
 .f{border-radius:14px!important;background:rgba(255,255,255,.85)!important;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent)!important}
 .bottomnav{background:rgba(255,255,255,.78)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,.7)!important;box-shadow:0 -8px 24px rgba(20,33,61,.08)}
@@ -289,8 +289,8 @@ body{background:radial-gradient(1000px 600px at 0% -10%,color-mix(in srgb,var(--
 .logo .bags .b2{margin-left:-5px;transform:translateY(3px) rotate(10deg)}
 .chip{background:rgba(255,255,255,.75)!important;border:1px solid color-mix(in srgb,var(--ink) 10%,transparent)!important;border-radius:999px!important}
 .chip.on{background:var(--brand)!important;color:var(--on-brand)!important;border-color:transparent!important}
-.xk-installbar{background:var(--brand)!important;color:var(--on-brand)!important}
-.xk-installbar button{background:var(--on-brand)!important;color:var(--brand)!important}
+.xk-installbar{background:linear-gradient(180deg,var(--yellow,#FFC914),color-mix(in srgb,var(--yellow,#FFC914) 88%,#000))!important;color:var(--navy,#0F1B33)!important}
+.xk-installbar button{background:var(--navy,#0F1B33)!important;color:#fff!important;border-radius:999px!important}
 .xk-glass-box{background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--glass-line);border-radius:22px;padding:16px 18px;margin-top:14px;box-shadow:0 12px 32px rgba(20,33,61,.08)}
 .xk-glass-box h3{margin:0 0 8px;font-size:16px}
 .xk-glass-box ul{margin:0;padding:0;list-style:none}
@@ -302,7 +302,7 @@ body.dark .btn-o{background:rgba(30,41,59,.8)!important;color:#E2E8F0!important;
 body.dark .f{background:rgba(15,23,42,.8)!important;color:#E2E8F0!important;border-color:rgba(255,255,255,.12)!important}
 body.dark .bottomnav{background:rgba(17,24,39,.8)!important}
 
-/* ===================== Round 29: XCartAI assistant, welcome and no stale products ===================== */
+/* ===================== Round 29: XKart AI assistant, welcome and no stale products ===================== */
 .xk-ai-btn{position:fixed;right:14px;bottom:88px;z-index:70;display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,var(--brand),color-mix(in srgb,var(--brand) 80%,#000));color:#0F1B33;border:0;border-radius:999px;padding:12px 18px;font-weight:800;box-shadow:0 12px 26px rgba(15,27,51,.25);cursor:pointer}
 .xk-ai-tab{position:fixed;right:0;bottom:92px;z-index:70;width:38px;height:50px;border:0;border-radius:14px 0 0 14px;background:var(--brand);color:#0F1B33;font-size:18px;box-shadow:0 10px 22px rgba(15,27,51,.22);cursor:pointer}
 .xk-ai-hide{position:absolute;top:-8px;right:-6px;background:#0F1B33;color:#fff;border:0;border-radius:50%;width:22px;height:22px;font-size:13px;line-height:22px;cursor:pointer}
@@ -324,8 +324,9 @@ body.dark .bottomnav{background:rgba(17,24,39,.8)!important}
 /* ===================== Round 31: header row, live suggestions, buy now ===================== */
 .xk-hrow{display:flex;align-items:center;gap:10px;padding:10px 14px 12px;max-width:1100px;margin:0 auto}
 .xk-logo{display:flex;align-items:center;gap:8px;cursor:pointer;flex:0 0 auto;color:#fff;font-weight:900;font-size:22px;letter-spacing:.3px}
-.xk-logo img{width:38px;height:38px;border-radius:10px}
-.xk-logo span{color:var(--brand)}
+.xk-logo img{width:38px;height:38px;border-radius:10px;border:2px solid var(--yellow,#FFC914);box-sizing:border-box;background:#0F1B33;object-fit:cover}
+.xk-logo .xk-wordmark{color:#fff!important;font-weight:900;font-size:22px;letter-spacing:.3px}
+.xk-logo span{color:#fff}
 .xk-search{flex:1;position:relative;display:flex;align-items:center;background:#fff;border-radius:999px;box-shadow:0 8px 20px rgba(0,0,0,.12);height:44px;min-width:0}
 .xk-search input{flex:1;border:0;outline:0;background:transparent;padding:0 16px;font-size:15px;min-width:0;border-radius:999px;height:44px}
 .xk-search button{border:0;background:var(--brand);width:44px;height:44px;border-radius:999px;cursor:pointer;margin:0 0 0 auto;font-size:16px}
@@ -363,6 +364,199 @@ body{overflow-x:hidden;overscroll-behavior-x:none}
 .xk-share-box .ico{font-size:22px}
 .xk-share-bar{display:flex;gap:8px;align-items:center;margin-top:12px}
 .xk-share-bar button{flex:1}
+
+/* =========================================================
+   XKART — PREMIUM LIGHT GLASS UI (2026 refresh)
+   Visual layer only. Existing store logic and integrations retained.
+   ========================================================= */
+:root{
+  --xk-glass:rgba(255,255,255,.40);
+  --xk-glass-strong:rgba(255,255,255,.60);
+  --xk-glass-line:rgba(255,255,255,.72);
+  --xk-shadow:0 12px 34px rgba(24,45,75,.09);
+  --xk-shadow-hover:0 19px 42px rgba(24,45,75,.15);
+  --xk-ink:#172b45;
+  --xk-muted:#66768b;
+  --xk-accent:#ffd35a;
+}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{
+  color:var(--xk-ink);
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(255,255,255,.98),transparent 38%),
+    radial-gradient(ellipse at 95% 16%,rgba(213,232,255,.48),transparent 34%),
+    linear-gradient(145deg,#f8fbff 0%,#edf3fa 52%,#f8faff 100%);
+  overflow-x:clip;
+  overscroll-behavior-x:none;
+}
+#app{width:100%;min-width:0;overflow-x:clip}
+.container{width:100%;max-width:1380px}
+.top{
+  background:rgba(24,42,69,.88)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(155%);
+  backdrop-filter:blur(18px) saturate(155%);
+  border-bottom:1px solid rgba(255,255,255,.16);
+  box-shadow:0 8px 28px rgba(18,36,62,.12);
+}
+.top-in{gap:12px}
+.logo{align-items:center!important;gap:4px}
+.logo .xk-word{
+  color:#fff!important;
+  font-size:clamp(23px,2.5vw,30px)!important;
+  font-weight:900!important;
+  letter-spacing:-1.1px!important;
+  text-shadow:0 2px 12px rgba(255,255,255,.13);
+  animation:none!important;
+}
+.logo .bags{margin-left:5px!important;filter:drop-shadow(0 4px 7px rgba(0,0,0,.16))}
+.logo .xk-green-x,.logo .extra-x,.logo .x-mark,.logo .green-x{display:none!important}
+.search{
+  border:1px solid rgba(255,255,255,.52);
+  border-radius:999px!important;
+  overflow:hidden;
+  background:rgba(255,255,255,.96);
+  box-shadow:0 5px 18px rgba(0,0,0,.10);
+}
+.search input{background:transparent!important;border-radius:999px 0 0 999px!important}
+.search button{border-radius:0 999px 999px 0!important}
+.tbtn{border-radius:999px!important;transition:background .2s ease,transform .2s ease}
+.tbtn:active{transform:scale(.96)}
+.catstrip{
+  background:rgba(255,255,255,.72)!important;
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(255,255,255,.8)!important;
+}
+.catstrip .container{min-width:0}
+.hero{
+  border-radius:24px!important;
+  overflow:hidden;
+  box-shadow:var(--xk-shadow);
+  border:1px solid rgba(255,255,255,.28);
+  background-size:cover!important;
+  background-position:center!important;
+}
+.block{margin-top:clamp(22px,3vw,36px)}
+.block h2,.ptitle,.ltitle h2{letter-spacing:-.45px}
+.card,.panel,.summary,.order,.pay-box,.langbox,.modal,.sheet{
+  background:linear-gradient(145deg,rgba(255,255,255,.66),rgba(255,255,255,.38))!important;
+  border:1px solid var(--xk-glass-line)!important;
+  box-shadow:var(--xk-shadow);
+  -webkit-backdrop-filter:blur(15px) saturate(145%);
+  backdrop-filter:blur(15px) saturate(145%);
+}
+.card{border-radius:18px!important;min-width:0}
+.card::before{
+  content:"";position:absolute;inset:0 0 auto;height:42%;
+  background:linear-gradient(180deg,rgba(255,255,255,.48),transparent);
+  pointer-events:none;border-radius:inherit;
+}
+.grid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:clamp(7px,1.5vw,15px)!important;
+  width:100%;min-width:0;
+}
+.grid>*{min-width:0;max-width:100%}
+.grid>.card{
+  padding:clamp(6px,1.2vw,12px)!important;
+  overflow:hidden;
+  transition:transform .24s cubic-bezier(.2,.75,.25,1),box-shadow .24s ease,border-color .24s ease;
+}
+.grid>.card img{
+  display:block;max-width:100%;
+  aspect-ratio:1/1;object-fit:contain;
+  border-radius:13px;
+  background:rgba(255,255,255,.55);
+  transition:transform .32s cubic-bezier(.2,.75,.25,1);
+}
+.grid>.card h3,.grid>.card .pname{
+  font-size:clamp(10px,1.15vw,14px)!important;
+  line-height:1.35!important;
+  min-height:2.7em;
+  overflow-wrap:anywhere;
+}
+.grid>.card .price{font-size:clamp(11px,1.25vw,15px)}
+@media(hover:hover) and (pointer:fine){
+  .grid>.card:hover{
+    transform:translateY(-5px);
+    box-shadow:var(--xk-shadow-hover);
+    border-color:rgba(255,255,255,.98)!important;
+  }
+  .grid>.card:hover img{transform:scale(1.045)}
+  button:hover,a:hover{transition:filter .2s ease,transform .2s ease}
+}
+.grid>.card:active{transform:scale(.985)}
+button,.btn-y,.btn-o,.btn-n,.tbtn{transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+button:active,.btn-y:active,.btn-o:active{transform:scale(.97)}
+input,select,textarea{max-width:100%;min-width:0}
+img,video,iframe{max-width:100%}
+.xk-offer{
+  grid-column:1/-1;
+  min-width:0;
+  border:1px solid rgba(255,255,255,.72);
+  border-radius:18px;
+  padding:clamp(12px,2vw,19px);
+  background:linear-gradient(115deg,rgba(255,255,255,.80),rgba(255,226,143,.78) 58%,rgba(255,255,255,.52));
+  color:#172b45;
+  box-shadow:0 12px 28px rgba(24,45,75,.09);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+}
+.xk-offer b{font-size:clamp(14px,1.8vw,19px)}
+.xk-offer span{line-height:1.45}
+.xk-offer button{
+  background:#172b45;color:#fff;border-radius:999px;
+  padding:10px 17px;white-space:nowrap;
+}
+.xk-share-pop{
+  background:rgba(13,28,48,.42);
+  -webkit-backdrop-filter:blur(7px);
+  backdrop-filter:blur(7px);
+}
+.xk-share-box{
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 -12px 45px rgba(13,28,48,.18);
+  -webkit-backdrop-filter:blur(22px);
+  backdrop-filter:blur(22px);
+}
+.xk-share-box a,.xk-share-box button{transition:transform .18s ease,background .18s ease}
+.xk-share-box a:active,.xk-share-box button:active{transform:scale(.96)}
+.toast{border-radius:14px!important;box-shadow:var(--xk-shadow)}
+footer{background:transparent}
+@media(min-width:720px){
+  .grid{grid-template-columns:repeat(auto-fill,minmax(195px,1fr))!important;gap:16px!important}
+  .grid>.card h3,.grid>.card .pname{font-size:14px!important}
+}
+@media(max-width:640px){
+  .container{padding-left:10px;padding-right:10px}
+  .top-in{gap:7px;padding-top:9px;padding-bottom:9px}
+  .logo .xk-word{font-size:23px!important}
+  .logo .bags{transform:scale(.9);transform-origin:left center}
+  .search{order:3;flex:1 0 100%;max-width:none}
+  .grid{
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:7px!important;
+  }
+  .grid>.card{padding:6px!important;border-radius:13px!important}
+  .grid>.card img{border-radius:9px}
+  .grid>.card h3,.grid>.card .pname{
+    font-size:11px!important;line-height:1.3!important;min-height:2.6em;
+  }
+  .grid>.card .price{font-size:11px!important}
+  .xk-offer{padding:12px;border-radius:14px}
+  .xk-offer button{padding:8px 12px;font-size:12px}
+  .hero{border-radius:17px!important}
+}
+@media(max-width:350px){
+  .grid{gap:5px!important}
+  .grid>.card{padding:5px!important}
+  .grid>.card h3,.grid>.card .pname{font-size:10px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>
@@ -727,7 +921,7 @@ function header(){
   const first = S.profile?.name ? S.profile.name.split(" ")[0] : "";
   const area = S.profile?.area || t("setLoc");
   return `<header class="top"><div class="container top-in">
-    <div class="logo" onclick="go('home')"><span class="xk-word">kart</span><span class="bags"><span class="b1"><svg viewBox="0 0 24 28" width="20" height="23" aria-hidden="true"><path d="M4 9h16l-1.3 16.2a1.5 1.5 0 0 1-1.5 1.3H6.8a1.5 1.5 0 0 1-1.5-1.3L4 9z" fill="#FFD35A"/><path d="M8.5 9V6.6a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="#FFD35A" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="b2"><svg viewBox="0 0 24 28" width="14" height="16" aria-hidden="true"><path d="M4 9h16l-1.3 16.2a1.5 1.5 0 0 1-1.5 1.3H6.8a1.5 1.5 0 0 1-1.5-1.3L4 9z" fill="#FF6B5B"/><path d="M8.5 9V6.6a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="#FF6B5B" stroke-width="2.2" stroke-linecap="round"/></svg></span></span></div>
+    <div class="logo" onclick="go('home')"><span class="xk-word">Xkart</span><span class="bags"><span class="b1"><svg viewBox="0 0 24 28" width="20" height="23" aria-hidden="true"><path d="M4 9h16l-1.3 16.2a1.5 1.5 0 0 1-1.5 1.3H6.8a1.5 1.5 0 0 1-1.5-1.3L4 9z" fill="#FFD35A"/><path d="M8.5 9V6.6a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="#FFD35A" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="b2"><svg viewBox="0 0 24 28" width="14" height="16" aria-hidden="true"><path d="M4 9h16l-1.3 16.2a1.5 1.5 0 0 1-1.5 1.3H6.8a1.5 1.5 0 0 1-1.5-1.3L4 9z" fill="#FF6B5B"/><path d="M8.5 9V6.6a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="#FF6B5B" stroke-width="2.2" stroke-linecap="round"/></svg></span></span></div>
     <form class="search" onsubmit="doSearch(event)">
       <input id="q" placeholder="${esc(t("search"))}" value="${esc(S.q)}">
       <button type="submit">🔍</button>
@@ -3142,7 +3336,7 @@ const installNow27 = async () => {
 };
 const installBar27 = () => {
   if (isInstalled27()) return "";
-  return `<div class="xk-installbar"><span>📲 Get the Xkart app on your phone</span><button onclick="installNow27()">Install app</button></div>`;
+  return `<div class="xk-installbar" role="button" tabindex="0" onclick="installNow27()"><span>📲 Get the Xkart app</span><button type="button" onclick="event.stopPropagation();installNow27()">Install app</button></div>`;
 };
 const headerBase27 = header;
 header = function(){ return installBar27() + headerBase27(); };
@@ -3204,7 +3398,7 @@ productPage = function(){
 };
 
 
-/* ===================== Assistant: floating chat about the store (retired; XCartAI replaces it) ===================== */
+/* ===================== Assistant: floating chat about the store (retired; XKart AI replaces it) ===================== */
 (function(){ return;
   const box = document.createElement("div");
   box.id = "xkAI";
@@ -3249,7 +3443,7 @@ productPage = function(){
 })();
 
 
-/* ===================== Round 29: English only, fresh products, live updates, XCartAI ===================== */
+/* ===================== Round 29: English only, fresh products, live updates, XKart AI ===================== */
 // English only for customers. Products never show stale data: the old copy is not used for display.
 localStorage.setItem("xk_lang","en"); S.lang="en";
 localStorage.removeItem("xk_catalog");
@@ -3269,19 +3463,19 @@ render = function(){ S.lang = "en"; renderBase29(); };
   } catch (e) {}
 })();
 
-// XCartAI: floating assistant. Customers can hide it (it stays hidden on this device).
+// XKart AI: floating assistant. Customers can hide it (it stays hidden on this device).
 const aiHidden29 = () => sessionStorage.getItem("xk_ai_collapsed") === "1";
 localStorage.removeItem("xk_ai_hidden");
 let aiOpen29 = false, aiMsgs29 = [];
 const aiButtonHtml29 = () => aiHidden29()
-  ? `<button class="xk-ai-tab" onclick="unhideAi29()" aria-label="Open XCartAI">✨</button>`
-  : `<button class="xk-ai-btn" onclick="toggleAi29()" aria-label="Open XCartAI">✨ XCartAI</button>`;
+  ? `<button class="xk-ai-tab" onclick="unhideAi29()" aria-label="Open XKart AI">✨</button>`
+  : `<button class="xk-ai-btn" onclick="toggleAi29()" aria-label="Open XKart AI"><img src="icon-192.png" alt="" style="width:22px;height:22px;border-radius:6px;border:1.5px solid #FFC914;object-fit:cover"> XKart AI</button>`;
 toggleAi29 = function(){ aiOpen29 = !aiOpen29; render(); if (aiOpen29 && !aiMsgs29.length) aiGreet29(); };
 hideAi29 = function(){ sessionStorage.setItem("xk_ai_collapsed","1"); aiOpen29 = false; render(); };
 unhideAi29 = function(){ sessionStorage.removeItem("xk_ai_collapsed"); render(); };
-const aiGreet29 = () => { aiMsgs29.push({role:"ai", text:"Hi, I am XCartAI, the assistant for Xkart. Ask me about products, prices, delivery, payment, orders, or the store. I can share product links and photos."}); render(); };
+const aiGreet29 = () => { aiMsgs29.push({role:"ai", text:"Hi, I am XKart AI, the assistant for Xkart. Ask me about products, prices, delivery, payment, orders, or the store. I can share product links and photos."}); render(); };
 const aiPanelHtml29 = () => aiOpen29 ? `<div class="xk-ai-panel xk-welcome">
-    <div class="xk-ai-head"><div><b>Welcome to XCartAI</b><div class="xk-typing" style="font-size:13px;opacity:.85">Ask anything about Xkart</div></div>
+    <div class="xk-ai-head"><div style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="Xkart" style="width:28px;height:28px;border-radius:8px;border:2px solid #FFC914;object-fit:cover"><div><b>Welcome to XKart AI</b><div class="xk-typing" style="font-size:13px;opacity:.85">Ask anything about Xkart</div></div></div>
       <button class="xk-ai-hide" style="position:static" onclick="toggleAi29()" aria-label="Close">×</button></div>
     <div class="xk-ai-body" id="aiBody29">${aiMsgs29.map(m => `<div class="xk-msg ${m.role === "me" ? "me" : "ai"}">${m.html ? m.html : esc(m.text)}</div>`).join("")}</div>
     <form class="xk-ai-foot" onsubmit="sendAi29(event)"><input id="aiIn29" placeholder="Type your question" autocomplete="off"><button class="btn-y" type="submit">Send</button></form>
@@ -3301,7 +3495,7 @@ sendAi29 = async function(ev){
     aiMsgs29.push({role:"ai", text: j.reply || "Sorry, I could not answer right now. Please email zovark62@gmail.com.", html: j.reply ? linkify29(j.reply) : null});
   } catch (e){
     aiMsgs29.pop();
-    aiMsgs29.push({role:"ai", text:"Sorry, XCartAI is not reachable right now. Please try again later."});
+    aiMsgs29.push({role:"ai", text:"Sorry, XKart AI is not reachable right now. Please try again later."});
   }
   render();
   const b = document.getElementById("aiBody29"); if (b) b.scrollTop = b.scrollHeight;
@@ -3360,7 +3554,7 @@ const adminBack31 = () => sessionStorage.getItem("xk_from_admin") === "1" ? `<di
 header = function(){
   const dark = document.body.classList.contains("dark");
   return installBar27() + adminBack31() + `<header class="top"><div class="xk-hrow">
-    <div class="xk-logo" onclick="go('home')"><img src="icon-192.png" alt="Xkart logo"><span>X</span>kart</div>
+    <div class="xk-logo" onclick="go('home')"><img src="icon-192.png" alt="Xkart logo"><span class="xk-wordmark">kart</span></div>
     <form class="xk-search" onsubmit="doSearch(event)" autocomplete="off" role="search">
       <input id="q" type="search" placeholder="Search products" aria-label="Search products">
       <button type="submit" aria-label="Search">🔍</button>
@@ -3417,7 +3611,7 @@ const cardBase31 = card;
 card = function(p){
   const h = cardBase31(p);
   return h.replace(/(<button[^>]*onclick="addCart\('([^']+)',1\)"[^>]*>[^<]*<\/button>)/, (m, b, id) =>
-    m + `<button class="btn-buy" onclick="buyNow30('${id}')" style="margin-top:8px;width:100%">Buy now</button>`);
+    m + `<button class="btn-buy" onclick="buyNow30('${id}')">Buy now</button>`);
 };
 
 
@@ -3453,8 +3647,8 @@ productPage = function(){
   if (!p) return h;
   h = h.replace(/<button[^>]*>\s*(Add to cart|Buy now)\s*<\/button>/g, "");
   const row = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
-      <button class="btn-o" onclick="addCart('${esc(p.id)}',1)">Add to cart</button>
-      <button class="btn-buy" onclick="buyNow30('${esc(p.id)}')">Buy now</button></div>`;
+      <button class="btn-y" style="flex:1" onclick="addCart('${esc(p.id)}',1)">Add to cart</button>
+      <button class="btn-buy" style="flex:1" onclick="buyNow30('${esc(p.id)}')">Buy now</button></div>`;
   h = h.replace('<div class="block" style="display:grid;gap:14px">', row + '<div class="block" style="display:grid;gap:14px">');
   h = h.replace(/<button class="btn-o" onclick="copyText\('([^']*)'\)">Copy link<\/button>/, (m, u) =>
     `<button class="btn-o" onclick="copyText('${u}')">Copy link</button><button class="btn-o" onclick="shareLink31('${u}','${esc(p.name)}')">Share</button>`);
@@ -3538,7 +3732,10 @@ render = function(){
 
 /* ===================== Round 33: place order that always tells the reason, location inside checkout, colours ===================== */
 const styleR33 = document.createElement("style");
-styleR33.textContent = `.btn-buy{background:#0F766E!important;color:#fff!important;border:0!important;border-radius:999px!important;font-weight:800!important;box-shadow:0 8px 18px rgba(15,118,110,.25)!important}
+styleR33.textContent = `.btn-buy{background:linear-gradient(180deg,var(--yellow,#F5A623),color-mix(in srgb,var(--yellow,#F5A623) 88%,#000))!important;color:var(--navy,#0F1B33)!important;border:0!important;border-radius:999px!important;font-weight:800!important;font-size:15px!important;letter-spacing:.2px;padding:12px 18px!important;width:100%!important;box-shadow:0 10px 22px rgba(245,166,35,.32),inset 0 1px 0 rgba(255,255,255,.25)!important;display:inline-flex!important;align-items:center;justify-content:center}
+.btn-buy:hover{filter:brightness(.96)}
+.grid>.card .btn-y,.hscroll>.card .btn-y,.card .btn-y{width:100%!important;border-radius:999px!important;font-weight:800!important;padding:11px 18px!important}
+.grid>.card .btn-buy,.hscroll>.card .btn-buy,.card .btn-buy{margin-top:8px!important;width:100%!important}
 .xk-word{color:var(--brand,#FFC914);font-weight:900;font-size:24px;letter-spacing:.2px}
 .logo b{display:none!important}`;
 document.head.appendChild(styleR33);
